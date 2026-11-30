@@ -75,11 +75,11 @@ WITH BAIXAS AS (
 ),
 fazendas AS (
     select
-    dados.estab, dados.numerocm, dados.duppag, dados.seqpagamento,
+    dados.estab, dados.numerocm, dados.duppag,
     listagg(distinct c.nome_fazenda, '; ') within group (order by dados.duppag) fazenda
     from(
     select
-    r.u_cadfazenda_id, agrp.estab, agrp.seqpagamento, agrp.duppag, nfcab.numerocm
+    r.u_cadfazenda_id, agrp.estab, agrp.duppag, nfcab.numerocm
     from u_ratfazenda r
     inner join peditemnfitem p on
         p.estab = r.estab
@@ -98,7 +98,7 @@ fazendas AS (
     where r.seqnota = 0
     union all
     select
-    r.u_cadfazenda_id, agrp.estab, agrp.seqpagamento, agrp.duppag, nfcab.numerocm
+    r.u_cadfazenda_id, agrp.estab, agrp.duppag, nfcab.numerocm
     from u_ratfazenda r
     inner join nfcab on
         nfcab.estab = r.estab
@@ -112,7 +112,7 @@ fazendas AS (
     where r.seqnota <> 0 
     )dados
     inner join u_cadfazenda c on c.u_cadfazenda_id = dados.u_cadfazenda_id
-    group by dados.estab, dados.numerocm, dados.duppag, dados.seqpagamento
+    group by dados.estab, dados.numerocm, dados.duppag
 )
 select
 'Duplicatas a Pagar' AS TIPO,

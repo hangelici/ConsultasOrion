@@ -121,6 +121,47 @@ CTRNOTA AS
 	INNER JOIN CONTRATO ON
 	CONTRATO.ESTAB = NFITEM.ESTAB
 AND CONTRATO.CONTRATO = NFITEM.CONTRATO
+),
+fazendas AS (
+    select
+    dados.estab, dados.numerocm, dados.duprec,
+    listagg(distinct c.nome_fazenda, '; ') within group (order by dados.duprec) fazenda
+    from(
+    select
+    r.u_cadfazenda_id, agrr.estab, agrr.duprec, nfcab.numerocm
+    from u_ratfazenda r
+    inner join peditemnfitem p on
+        p.estab = r.estab
+        and p.numero = r.numero
+        and p.serie = r.serie
+        and p.seqpedite = r.seqitem
+    inner join nfcab on
+        nfcab.estab = p.estabnota
+        and nfcab.seqnota = p.seqnota
+    inner join nfcabagrfin nfagr on
+        nfagr.estab = nfcab.estab
+        and nfagr.seqnota = nfcab.seqnota
+    inner join agrfinduprec agrr on
+        agrr.estab = nfagr.estab
+        and agrr.seqpagamento = nfagr.seqpagamento
+    where r.seqnota = 0
+    union all
+    select
+    r.u_cadfazenda_id, agrr.estab, agrr.duprec, nfcab.numerocm
+    from u_ratfazenda r
+    inner join nfcab on
+        nfcab.estab = r.estab
+        and nfcab.seqnota = r.seqnota
+    inner join nfcabagrfin nfagr on
+        nfagr.estab = nfcab.estab
+        and nfagr.seqnota = nfcab.seqnota
+    inner join agrfinduprec agrr on
+        agrr.estab = nfagr.estab
+        and agrr.seqpagamento = nfagr.seqpagamento
+    where r.seqnota <> 0
+    )dados
+    inner join u_cadfazenda c on c.u_cadfazenda_id = dados.u_cadfazenda_id
+    group by dados.estab, dados.numerocm, dados.duprec
 )
 
 select
@@ -153,7 +194,8 @@ COALESCE(PANALITI.DESCRICAO,'Duplicatas a Receber') AS ANALITICA,
 		
 NULL AS TIPOPGTO,
 PDUPREC.DTVENCTO AS DTVENCORIGINAL,
-PDUPREC.CENTROCUS||'-'||CE.DESCRICAO AS CENTRO_CUSTO
+PDUPREC.CENTROCUS||'-'||CE.DESCRICAO AS CENTRO_CUSTO,
+FAZENDAS.FAZENDA
 
 from PDUPREC
 
@@ -180,6 +222,11 @@ LEFT JOIN CTRNOTA ON
 LEFT JOIN CENCUSCE CE ON
     CE.CENCUSCOD = PDUPREC.CENCUSCOD
     AND CE.CENTROCUS = PDUPREC.CENTROCUS
+
+LEFT JOIN FAZENDAS ON
+    FAZENDAS.ESTAB = PDUPREC.EMPRESA
+    AND FAZENDAS.DUPREC = PDUPREC.DUPREC
+    AND FAZENDAS.NUMEROCM = PDUPREC.CLIENTE
 
 WHERE 
 --PDUPREC.DUPREC = '3955-1-1' AND 
