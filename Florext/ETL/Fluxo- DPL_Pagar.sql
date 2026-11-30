@@ -72,6 +72,47 @@ WITH BAIXAS AS (
                 )
         )
     GROUP BY EMPRESA,DUPPAG,FORNECEDOR
+),
+fazendas AS (
+    select
+    dados.estab, dados.numerocm, dados.duppag, dados.seqpagamento,
+    listagg(distinct c.nome_fazenda, '; ') within group (order by dados.duppag) fazenda
+    from(
+    select
+    r.u_cadfazenda_id, agrp.estab, agrp.seqpagamento, agrp.duppag, nfcab.numerocm
+    from u_ratfazenda r
+    inner join peditemnfitem p on
+        p.estab = r.estab
+        and p.numero = r.numero
+        and p.serie = r.serie
+        and p.seqpedite = r.seqitem
+    inner join nfcab on
+        nfcab.estab = p.estabnota
+        and nfcab.seqnota = p.seqnota
+    inner join nfcabagrfin nfagr on
+        nfagr.estab = nfcab.estab
+        and nfagr.seqnota = nfcab.seqnota
+    inner join agrfinduppag agrp on
+        agrp.estab = nfagr.estab
+        and agrp.seqpagamento = nfagr.seqpagamento
+    where r.seqnota = 0
+    union all
+    select
+    r.u_cadfazenda_id, agrp.estab, agrp.seqpagamento, agrp.duppag, nfcab.numerocm
+    from u_ratfazenda r
+    inner join nfcab on
+        nfcab.estab = r.estab
+        and nfcab.seqnota = r.seqnota
+    inner join nfcabagrfin nfagr on
+        nfagr.estab = nfcab.estab
+        and nfagr.seqnota = nfcab.seqnota
+    inner join agrfinduppag agrp on
+        agrp.estab = nfagr.estab
+        and agrp.seqpagamento = nfagr.seqpagamento
+    where r.seqnota <> 0 
+    )dados
+    inner join u_cadfazenda c on c.u_cadfazenda_id = dados.u_cadfazenda_id
+    group by dados.estab, dados.numerocm, dados.duppag, dados.seqpagamento
 )
 select
 'Duplicatas a Pagar' AS TIPO,
@@ -98,7 +139,7 @@ COALESCE(PANALITI.DESCRICAO,'Duplicatas a Pagar') AS ANALITICA,
 NULL AS TIPOPGTO,
 PDUPPAGA.DTVENCTO AS DTVENCORIGINAL,
 PDUPPAGA.CENTROCUS||'-'||CE.DESCRICAO AS CENTRO_CUSTO,
-LISTAGG(DISTINCT ITEMAGRO.DESCRICAO, '; ') WITHIN GROUP (ORDER BY PDUPPAGA. DUPPAG) AS FAZENDA
+FAZENDAS.FAZENDA
 FROM PDUPPAGA
  
  LEFT JOIN PREPRESE ON 
@@ -137,36 +178,14 @@ LEFT JOIN NFCAB on
     NFCAB.ESTAB = NF.ESTAB
     AND NFCAB.SEQNOTA = NF.SEQNOTA
     AND NFCAB.NUMEROCM = PDUPPAGA.FORNECEDOR
-    
 
-LEFT JOIN NFITEM ON
-    NFITEM.ESTAB = NFCAB.ESTAB
-    AND NFITEM.SEQNOTA = NFCAB.SEQNOTA
-    AND NFCAB.NOTACONF = 134
-
-LEFT JOIN ITEMAGRO ON ITEMAGRO.ITEM = NFITEM.ITEM AND NFCAB.NOTACONF = 134
-
+LEFT JOIN FAZENDAS ON
+    FAZENDAS.ESTAB = PDUPPAGA.EMPRESA
+    AND FAZENDAS.DUPPAG = PDUPPAGA.DUPPAG
+    AND FAZENDAS.NUMEROCM = PDUPPAGA.FORNECEDOR
 
   WHERE PDUPPAGA.EMPRESA <> 800
     --AND PDUPPAGA.DTVENCTO BETWEEN CAST('01/01/2000' AS DATE) AND ADD_MONTHS(CURRENT_DATE, 12)
     AND ARREDONDAR(PDUPPAGA.VALOR - COALESCE(BAIXAS.VLR,0),0) >2
 	AND NFCAB.CENCUSCOD = 120
   --  AND PDUPPAGA.EMPRESA = 12
-
-GROUP BY
-
-FILIAL.REDUZIDO,
-CONTAMOV.NOME ,
-CONTAMOV.NUMEROCM ,
-PDUPPAGA.VALOR,
-BAIXAS.VLR,
-BAIXAS.PAGO,
-PDUPPAGA.DUPPAG,
-PDUPPAGA.DTVENCTO,   
-PDUPPAGA.DTEMISSAO,
-PDUPPAGA.DTVENCTO,
-PREPRESE.REPRESENT,
- PREPRESE.DESCRICAO,
-PANALITI.DESCRICAO,
-PDUPPAGA.CENTROCUS,
-CE.DESCRICAO
