@@ -1,6 +1,7 @@
 select
 -- aprovação cabeçalho
 tt.identifier              as id_aprovacao,
+tcc.id as id_cliente,
 tcc.name 				   as cliente,
 tcc.document               as documento,
 tph.name                   as fase_atual,

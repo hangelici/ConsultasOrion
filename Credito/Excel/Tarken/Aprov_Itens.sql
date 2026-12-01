@@ -2,6 +2,7 @@ SELECT
     t.identifier                     AS numero_proposta,
     t.source_created_at              AS data_criacao,
     a.due_date                       AS data_validade,
+    cli.id as id_cliente,
     cli.name                         AS nome_cliente,
     cli.document                     AS documento_cliente,
     fa.name                          AS fase_aprovacao,
