@@ -14,7 +14,7 @@ SELECT
     MAX(CASE WHEN rc.label = 'Ciclo'              THEN rc.value END) AS ciclo,
     MAX(CASE WHEN rc.label = 'Modalidade'         THEN rc.value END) AS modalidade,
     MAX(CASE WHEN rc.label = 'Cultura'            THEN rc.value END) AS cultura,
-    MAX(CASE WHEN rc.label = 'Forma de Pagamento' THEN rc.value END) AS forma_pagamento
+    MAX(CASE WHEN rc.label = 'Forma de Pagamento' THEN rc.value END) AS forma_pagamento,
     r.financial_amount               AS valor_aprovado_item
 FROM os_jobs.tarken_tickets_ticket t
 JOIN os_jobs.tarken_tickets_approval a
