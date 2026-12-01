@@ -2225,9 +2225,7 @@ function tkFonteHtml() {
   const C = CFG.tickets, M = TKT_META;
   const locais = Object.keys(TKF).filter(k => TKF[k]).map(k => `<button class="chip" aria-pressed="true" data-tkf="${k}:${esc(TKF[k])}" title="Remover filtro">${esc(TK_DIM[k] || k)}: ${esc(TKF[k])} ✕</button>`).join(' ');
   const naoAplic = ['regiao', 'uf', 'tipo', 'unidade', 'processo', 'stach'].filter(k => F[k]).length;
-  return `<b>Fonte:</b> ${esc(C.fonte)}${M && M.ok ? ` · ${esc(M.via)} · ${fmtN(M.linhas)} ticket(s) · lido em ${fmtDH(M.em)}${M.rej || M.dup ? ` · <span style="color:#B3261E">${fmtN(M.rej + M.dup)} linha(s) desconsiderada(s)</span>` : ''}` : ''}
-    <button class="btn alt" id="tkReload" type="button" style="margin-left:8px;padding:3px 10px">⟳ Atualizar</button>
-    ${locais ? `<div style="margin-top:6px">Filtros desta aba: ${locais}</div>` : ''}
+  return `<b>Fonte:</b> os_ft_ticket_riscos_compliance${M && M.ok ? ` · ${fmtN(M.linhas)} ticket(s) · lido em ${fmtDH(M.em)}${M.rej || M.dup ? ` · <span style="color:#B3261E">${fmtN(M.rej + M.dup)} linha(s) desconsiderada(s)</span>` : ''}` : ''}    ${locais ? `<div style="margin-top:6px">Filtros desta aba: ${locais}</div>` : ''}
     ${naoAplic ? `<div style="margin-top:6px">Os filtros de região, UF, tipo, unidade, processo e situação do achado não se aplicam a esta aba (a view não traz esses campos).</div>` : ''}`;
 }
 function pTickets() {
@@ -2283,7 +2281,6 @@ function pTickets() {
 document.addEventListener('click', e => {
   const b = e.target.closest('#tkDim button'); if (b) { TK.dim = b.dataset.v; render(); return; }
   const f = e.target.closest('[data-tkf]'); if (f) { const [k, ...r] = f.dataset.tkf.split(':'); const val = r.join(':'); TKF[k] = TKF[k] === val ? '' : val; render(); toast(TKF[k] ? `Filtro da aba aplicado: ${val}` : 'Filtro da aba removido'); return; }
-  if (e.target.closest('#tkReload')) { if (CFG.tickets.url) { toast('Atualizando tickets…'); carregarTicketsView('Atualização manual').then(() => { renderFiltros(); render(); }); } else location.reload(); }
 });
 
 /* ---------- 6 · Reincidência ---------- */
