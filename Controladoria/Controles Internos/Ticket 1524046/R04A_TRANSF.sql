@@ -1,5 +1,6 @@
 select
 nfcab.estab as cod_loja,
+f_emiss.cnpj as cnpj_loja,
 filial.reduzido as nome_loja,
 case when nfcfg.entradasaida = 'E' then 'ORIGEM' else 'DESTINO' end as papel_loja,
 nfcab.seqnota as id_evento,
@@ -21,7 +22,7 @@ nlote.lote,
 nlote.quantidade as lote_qtd,
 nfitem.valorunitario * nlote.quantidade as lote_vlr
 from nfcab
-inner join filial on filial.estab = nfcab.estab
+inner join filial f_emiss on f_emiss.estab = nfcab.estab
 inner join u_tempresa on u_tempresa.estab = nfcab.estab and u_tempresa.insumos = 'S'
 inner join nfcfg on nfcfg.notaconf = nfcab.notaconf
 inner join natoperacao on 
