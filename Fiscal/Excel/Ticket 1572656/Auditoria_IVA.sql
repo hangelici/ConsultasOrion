@@ -18,7 +18,9 @@ with base as (
     inner join itemagro on itemagro.item = nfitem.item
     where nfcfg.entradasaida = 'S'
     and nfcfg.fiscal = 'S'
-    and nfcab.dtemissao >= '01/09/2026' and nfcab.chaveacessonfe = '35261107191228002441550010000181641785532693'
+    and nfcab.dtemissao between :DTINI and :DTFIM
+    --and nfcab.dtemissao >= '01/09/2026' 
+    --and nfcab.chaveacessonfe = '35261207191228005548550010000015631927889962'
 ),
 impostos as (
     select
@@ -66,8 +68,6 @@ case
     when impostos.cst_ibs <> nsi.ibs_cbs_cst  then 'ERP: '||impostos.cst_ibs||' <> XML: '||nsi.ibs_cbs_cst
     else null
 end as diferenca_cst,
-impostos.cst_cbs,
-impostos.cst_ibs,
 nsi.ibs_cbs_cst as cst_cbs_xml
 from base
 inner join filial on filial.estab = base.estab
