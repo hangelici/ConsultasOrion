@@ -25,7 +25,7 @@ with base_nota as (
     case when natitemsaldo.somadiminuinada_item <> 'N' then 'S' else 'N' end movimenta_estoque,
     natoperacao.descricao as natureza_operacao,
     natoperacao.naturezadaoperacao as nat,
-    u_tipoop.descop as tipo_operacao
+    nvl(u_tipoop.descop,natoperacao.descricao) as tipo_operacao
     from nfcab
     inner join filial on filial.estab = nfcab.estab
     inner join u_tempresa on u_tempresa.estab = filial.estab
@@ -46,6 +46,7 @@ with base_nota as (
         nfitem.estab = nfcab.estab
         and nfitem.seqnota = nfcab.seqnota
     where nfcab.dtemissao between :DTINI and :DTFIM
+    and nvl(u_tipoop.tipoop,'x') not in ('TE','TS')
     and (0 in (:ESTAB) or nfcab.estab in (:ESTAB))
 ),
 pedidos as (
