@@ -142,7 +142,7 @@ itemagro.item as cod_produto,
 itemagro.descricao as desc_produto,
 itemagro.unidade,
 base.quantidade as qtd_vendida,
-base.cancelado as qtd_cancelada,
+nvl(base.cancelado, 0) as qtd_cancelada,
 nvl(fat.qtd_faturada, 0) as qtd_faturada,
 case 
     when fat.tipo = 'VF' then nvl(mov.qtd_remessa, 0)
@@ -157,8 +157,8 @@ nvl(fat.qtd_faturada, 0) - nvl(mov.qtd_desfeita, 0) -
         when fat.tipo = 'VF' then nvl(mov.qtd_remessa, 0)
         else nvl(fat.qtd_faturada, 0)
     end as qtd_saldo_entregar,
-base.quantidade - base.cancelado -
-case 
+nvl(base.quantidade, 0) - nvl(base.cancelado, 0) -
+case
     when fat.tipo = 'VF' then nvl(mov.qtd_remessa, 0)
     else nvl(fat.qtd_faturada, 0)
 end  as qtd_saldo_calculado, 
@@ -173,7 +173,7 @@ nvl(fat.qtd_faturada, 0) - nvl(mov.qtd_desfeita, 0) -
         when fat.tipo = 'VF' then nvl(mov.qtd_remessa, 0)
         else nvl(fat.qtd_faturada, 0)
     end
-) * base.valorunitario as valor_faturado_nao_entregue,
+) * nvl(base.valorunitario, 0) as valor_faturado_nao_entregue,
 trunc(cast(:DTFIM as date) - base.dtemissao)  as dias_desde_venda,
 case when fat.tipo = 'VF' then mov.dt_ultima_remessa else fat.dt_ultimo_fat end as data_ultima_entrega,
 base.data_prevista_entrega
