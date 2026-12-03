@@ -374,15 +374,43 @@ tr.st-neutro>td:first-child{box-shadow:inset 3px 0 0 var(--cinza)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}.kpi,.bloco,.campo-area{opacity:1}}
 
 /* ---------- complementos do painel de esteira e limites ---------- */
-.filtros-gerais{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-8px 0 22px}
-.filtros-gerais .pilula select{max-width:230px;text-overflow:ellipsis}
+.filtros-gerais{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-8px 0 22px;position:relative;z-index:25}
 .pil-rot{color:var(--texto-4);font-size:13px;font-weight:500}
 .linha-sub{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:22px}
 .linha-sub .subabas{margin-bottom:0}
 tr.grupo2.nv>td{background:transparent;font-weight:500}
 tr.grupo2.nv:hover>td{background:var(--hover)}
+tr.cult>td{font-size:13.2px;color:var(--texto-2);border-bottom-style:dashed}
 .folha-rot{font-weight:500;color:var(--texto-forte);padding-left:26px;white-space:nowrap}
 td.nw,.nw{white-space:nowrap}
+
+/* menu com seleção múltipla */
+.multi{position:relative}
+.multi-btn{border:0;padding-right:34px}
+.multi-btn .multi-val{color:var(--texto);max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.multi-btn .seta{position:absolute;right:12px;color:#8B8B8B;transition:transform .2s}
+.multi-btn[aria-expanded="true"] .seta{transform:rotate(180deg)}
+.multi.ativo .multi-btn{box-shadow:inset 0 0 0 1.1px var(--verde-300);background:var(--verde-100)}
+.multi.ativo .multi-btn .multi-val{color:var(--verde-700)}
+.multi-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:40;width:max-content;min-width:250px;max-width:380px;padding:8px;border-radius:13px;background:var(--painel);box-shadow:inset 0 0 0 1.1px var(--borda-3),0 12px 32px rgba(0,0,0,.12);animation:subir .2s cubic-bezier(.2,.7,.2,1)}
+.multi-busca{width:100%;height:33px;margin-bottom:6px;padding:0 10px;border:0;border-radius:8.8px;background:var(--superficie-2);box-shadow:inset 0 0 0 1.1px var(--borda-3);font-size:13.5px}
+.multi-busca:focus{outline:0;box-shadow:inset 0 0 0 1.5px var(--verde-500)}
+.multi-acoes{display:flex;gap:6px;padding:2px 2px 6px;border-bottom:1px solid var(--borda-2);margin-bottom:4px}
+.multi-acoes button{border:0;background:transparent;color:var(--verde-700);font-size:12.5px;font-weight:500;cursor:pointer;padding:3px 6px;border-radius:6px}
+.multi-acoes button:hover{background:var(--verde-100)}
+.multi-lista{max-height:320px;overflow:auto;display:flex;flex-direction:column}
+.multi-op,.multi-grupo{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:13.5px;white-space:nowrap}
+.multi-op:hover,.multi-grupo:hover{background:var(--hover)}
+.multi-op.rec{padding-left:28px}
+.multi-grupo{font-weight:500;color:var(--texto-3);font-size:12.5px;margin-top:4px}
+.multi-op input,.multi-grupo input{accent-color:var(--verde-700);width:15px;height:15px;flex:none;margin:0}
+
+/* coluna fixa ao rolar para o lado: fundo opaco em todas as linhas, para o conteúdo não passar por baixo */
+.rolagem tbody tr>td:first-child{background:var(--card)}
+.rolagem tbody tr.grupo2:not(.nv)>td:first-child{background:var(--superficie-2)}
+.rolagem tbody tr:hover>td:first-child{background:var(--hover)}
+.rolagem tbody tr.det>td:first-child,.rolagem tbody tr.mais>td:first-child{background:transparent}
+.rolagem td:first-child,.rolagem th:first-child{min-width:260px}
 </style>
 </head>
 <body>
@@ -428,11 +456,11 @@ td.nw,.nw{white-space:nowrap}
         <div><h1 id="pg-tit">Clientes na esteira</h1><p id="pg-sub">Propostas em andamento, fase atual e tempo parado em cada fase.</p></div>
       </div>
       <section class="filtros-gerais" aria-label="Filtros gerais">
-        <label class="pilula"><span class="pil-rot">UF</span><select id="f-uf" aria-label="UF"><option value="">Todas</option></select><svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg></label>
-        <label class="pilula"><span class="pil-rot">Filial</span><select id="f-filial" aria-label="Filial"><option value="">Todas</option></select><svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg></label>
-        <label class="pilula"><span class="pil-rot">Representante</span><select id="f-rep" aria-label="Representante comercial"><option value="">Todos</option></select><svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg></label>
-        <label class="pilula"><span class="pil-rot">Status</span><select id="f-status" aria-label="Status da proposta"><option value="">Todos</option></select><svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg></label>
-        <label class="pilula"><span class="pil-rot">Safra</span><select id="f-safra" aria-label="Safra"><option value="">Todas</option></select><svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6l6 -6"/></svg></label>
+        <div class="multi" id="f-uf" data-rot="UF" data-todos="Todas"></div>
+        <div class="multi" id="f-filial" data-rot="Filial" data-todos="Todas"></div>
+        <div class="multi" id="f-rep" data-rot="Representante" data-todos="Todos"></div>
+        <div class="multi" id="f-status" data-rot="Status" data-todos="Todos"></div>
+        <div class="multi" id="f-safra" data-rot="Safra" data-todos="Todas"></div>
         <button class="btn" data-act="limpar" id="btn-limpar" hidden>Limpar filtros</button>
       </section>
       <div id="aviso"></div>
@@ -462,7 +490,7 @@ td.nw,.nw{white-space:nowrap}
 
     <section class="bloco">
       <div class="bloco-cab">
-        <div><h2>Esteira por responsável e cliente</h2><p>Abra um grupo para ver os níveis seguintes. No último nível aparecem as propostas, com a fase e o tempo parado nela.</p></div>
+        <div><h2>Esteira por responsável e cliente</h2><p>Abra um grupo para ver os níveis seguintes. No último nível aparecem as propostas, com a fase e o tempo parado nela; abra a proposta para ver o valor solicitado e aprovado por cultura e safra.</p></div>
         <div class="acoes">
           <label>Agrupar por
             <select id="est-por">
@@ -497,7 +525,7 @@ td.nw,.nw{white-space:nowrap}
           <thead><tr>
             <th>Grupo / proposta</th><th>Cliente</th><th>Representante</th><th>Filial</th><th>Fase atual</th>
             <th>Última movimentação</th><th class="num">Dias na fase</th><th>Criada em</th><th class="num">Dias desde a criação</th>
-            <th class="num">Valor solicitado</th><th>Responsável</th>
+            <th class="num">Valor solicitado</th><th class="num" title="Valor da última aprovação já registrada (alçadas). Abra a proposta para ver por cultura.">Valor aprovado</th><th>Responsável</th>
           </tr></thead>
           <tbody id="t-est"></tbody>
         </table>
@@ -539,7 +567,7 @@ td.nw,.nw{white-space:nowrap}
         <div class="rolagem">
           <table>
             <thead><tr>
-              <th>Cliente / cultura</th><th>Representante</th><th>Filial</th>
+              <th>Cliente / cultura / proposta</th><th>Safra</th><th>Representante</th><th>Filial</th>
               <th class="num">Propostas</th><th class="num">Aprovadas</th><th class="num">Valor solicitado</th>
               <th class="num">Limite aprovado</th><th class="num">Limite clean</th><th class="num">Clean / aprovado</th>
             </tr></thead>
@@ -710,7 +738,7 @@ function iniciarPainel(){
   const POR_PAGINA = 25, LOTE = 50;
   const TIPOS = {BACKLOG:{nome:'Em cadastro', tom:''}, IN_PROGRESS:{nome:'Em análise', tom:'ouro'}, CONCLUDED:{nome:'Aprovada', tom:'ok'}, REJECTED:{nome:'Reprovada', tom:'alerta'}};
   const ORDEM_TIPO = ['BACKLOG','IN_PROGRESS','CONCLUDED','REJECTED'];
-  const SEM_VINC = '(Sem vínculo no ERP)', SEM_REP = '(Sem representante)', SEM_RATING = '(Sem rating)', SEM_CULT = '(Sem cultura)';
+  const SEM_VINC = '(Sem vínculo no ERP)', SEM_REP = '(Sem representante)', SEM_RATING = '(Sem rating)', SEM_CULT = '(Sem cultura)', SEM_SAFRA = '(Sem safra)';
 
   /* ===================== utilitários ===================== */
   const toArr = v => { if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(e){ v = []; } } return Array.isArray(v) ? v : []; };
@@ -926,7 +954,7 @@ function iniciarPainel(){
     const t = {id:s(r.TICKET_ID), ident:s(r.IDENTIFICADOR) || ('#' + s(r.TICKET_ID)), c, fase:s(r.FASE) || 'Sem fase', faseTipo:ft, criada:s(r.CRIADA_EM), atual:s(r.ATUALIZADA_EM),
       respEmail:s(r.RESPONSAVEL).toLowerCase(), solic:n(r.VALOR_SOLICITADO), season:s(r.SAFRA), tipoProp:s(r.TIPO_PROPOSTA),
       va:n(r.VALOR_APROVADO), vc:n(r.LIMITE_CLEAN), vv:s(r.VALIDADE).slice(0,10), da:s(r.DATA_APROVACAO), faseAp:s(r.FASE_APROVACAO),
-      safras:new Set(), cS:new Map(), cA:new Map()};
+      safras:new Set(), linhas:[]};
     t.resp = respRot(t.respEmail);
     t.sit = TIPOS[ft] || {nome:'Sem fase', tom:''};
     t.aprovada = ft === 'CONCLUDED'; t.reprovada = ft === 'REJECTED'; t.andamento = ft === 'BACKLOG' || ft === 'IN_PROGRESS';
@@ -940,78 +968,152 @@ function iniciarPainel(){
     tickets.push(t); porTicket.set(t.id, t); c.tickets.push(t);
   });
 
-  let temModalidade = false;
+  /* Linhas da proposta (tarken_tickets_row): cultura e safra (Ciclo) de cada linha.
+     K = S: linha solicitada | K = A: linha da última aprovação. */
   norm(dado('TK_LINHAS'), 'TK_LINHAS').forEach(r => {
     const t = porTicket.get(s(r.TICKET_ID)); if(!t) return;
-    const cult = s(r.CULTURA).toUpperCase() || SEM_CULT, ciclo = s(r.CICLO), k = s(r.TIPO).toUpperCase(), v = n(r.VALOR), mod = s(r.MODALIDADE).toUpperCase();
-    if(ciclo) t.safras.add(ciclo);
-    if(k === 'A'){
-      if(mod) temModalidade = true;
-      const x = t.cA.get(cult) || {v:0, clean:0}; x.v += v; if(mod.includes('CLEAN')) x.clean += v; t.cA.set(cult, x);
-    } else {
-      t.cS.set(cult, (t.cS.get(cult) || 0) + v);
-    }
+    const k = s(r.TIPO).toUpperCase() === 'A' ? 'A' : 'S';
+    t.linhas.push({k, crop:s(r.CULTURA).toUpperCase() || SEM_CULT, sf:s(r.CICLO) || t.season || SEM_SAFRA, v:n(r.VALOR), clean:0, mod:s(r.MODALIDADE).toUpperCase()});
   });
   tickets.forEach(t => {
-    if(!t.safras.size && t.season) t.safras.add(t.season);
-    if(!t.safras.size) t.safras.add('(Sem safra)');
-    /* sem linha solicitada: o valor do cabeçalho vai para "(Sem cultura)" */
-    if(!t.cS.size && t.solic) t.cS.set(SEM_CULT, t.solic);
-    if(!t.cA.size && t.va) t.cA.set(SEM_CULT, {v:t.va, clean:t.vc});
-    if(MODO_CLEAN === 'rateio'){ const tot = Array.from(t.cA.values()).reduce((a,x) => a + x.v, 0); t.cA.forEach(x => { x.clean = tot > 0 ? t.vc * x.v / tot : 0; }); }
+    /* proposta sem linhas: o valor do cabeçalho vai para "(Sem cultura)" */
+    if(!t.linhas.some(l => l.k === 'S') && t.solic) t.linhas.push({k:'S', crop:SEM_CULT, sf:t.season || SEM_SAFRA, v:t.solic, clean:0});
+    if(!t.linhas.some(l => l.k === 'A') && t.va) t.linhas.push({k:'A', crop:SEM_CULT, sf:t.season || SEM_SAFRA, v:t.va, clean:0});
+    const ap = t.linhas.filter(l => l.k === 'A'), tot = ap.reduce((x,l) => x + l.v, 0);
+    if(MODO_CLEAN === 'rateio') ap.forEach(l => { l.clean = tot > 0 ? t.vc * l.v / tot : 0; });
+    else ap.forEach(l => { l.clean = l.mod && l.mod.includes('CLEAN') ? l.v : 0; });
+    t.linhas.forEach(l => t.safras.add(l.sf));
+    if(!t.safras.size) t.safras.add(t.season || SEM_SAFRA);
   });
   MARCAS.dadosMontados = performance.now();
 
-  /* ===================== filtros ===================== */
-  const st = {aba:'esteira', sub:'cli', uf:'', filial:'', rep:'', status:'', safra:'', busca:'', foco:null,
+  /* ===================== filtros (seleção múltipla) ===================== */
+  const st = {aba:'esteira', sub:'cli', uf:new Set(), filial:new Set(), rep:new Set(), status:new Set(), safra:new Set(), busca:'', foco:null,
               estPor:'resp,cli', estOrd:'max', estRep:false, lcOrd:'aprov', ldOrd:'qtd', vig:false,
-              av:{est:{ab:new Set(), mais:new Map(), pg:1}, det:{ab:new Set(), mais:new Map(), pg:1}}, lc:{ab:new Set(), pg:1}};
+              av:{est:{ab:new Set(), mais:new Map(), pg:1, det:new Set()}, det:{ab:new Set(), mais:new Map(), pg:1, det:new Set()}}, lc:{ab:new Set(), abC:new Set(), pg:1}};
 
-  const opcoes = (el, lista, rotFn) => { el.insertAdjacentHTML('beforeend', lista.map(v => `<option value="${esc(v)}">${esc(rotFn ? rotFn(v) : v)}</option>`).join('')); };
-  const selUf = document.getElementById('f-uf'), selFil = document.getElementById('f-filial'), selRep = document.getElementById('f-rep'), selSt = document.getElementById('f-status'), selSf = document.getElementById('f-safra');
+  /* Componente de menu com seleção múltipla: botão em pílula + lista com caixas de marcação.
+     Seleção vazia = todos. Opções: [{v, rot, grupo}] (grupo opcional, mostra um título que marca o grupo inteiro). */
+  const SETA = '<svg class="seta" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg>';
+  const menus = [];
+  function menuMulti(id, sel, aoMudar){
+    const el = document.getElementById(id), rot = el.dataset.rot, todos = el.dataset.todos;
+    let ops = [];
+    el.innerHTML = `<button type="button" class="pilula multi-btn" aria-haspopup="true" aria-expanded="false"><span class="pil-rot">${esc(rot)}</span><span class="multi-val">${esc(todos)}</span>${SETA}</button>` +
+      `<div class="multi-pop" role="group" aria-label="${esc(rot)}" hidden><input type="search" class="multi-busca" placeholder="Procurar" aria-label="Procurar em ${esc(rot)}" autocomplete="off">` +
+      `<div class="multi-acoes"><button type="button" data-m="todos">Marcar visíveis</button><button type="button" data-m="limpar">Limpar</button></div><div class="multi-lista"></div></div>`;
+    const btn = el.querySelector('.multi-btn'), pop = el.querySelector('.multi-pop'), busca = el.querySelector('.multi-busca'), lista = el.querySelector('.multi-lista'), val = el.querySelector('.multi-val');
+    const rotulo = () => {
+      const vs = Array.from(sel).filter(v => ops.some(o => o.v === v));
+      val.textContent = !vs.length || vs.length === ops.length ? todos : (vs.length === 1 ? ops.find(o => o.v === vs[0]).rot : `${fN(vs.length)} de ${fN(ops.length)}`);
+      el.classList.toggle('ativo', vs.length > 0 && vs.length < ops.length);
+    };
+    const desenhar = () => {
+      const q = fold(busca.value), vis = ops.filter(o => !q || fold(o.rot).includes(q) || fold(o.grupo || '').includes(q));
+      busca.hidden = ops.length <= 8;
+      let h = '', g = null;
+      vis.forEach(o => {
+        if(o.grupo !== undefined && o.grupo !== g){
+          g = o.grupo;
+          const doGrupo = ops.filter(x => x.grupo === g), marc = doGrupo.filter(x => sel.has(x.v)).length;
+          h += `<label class="multi-grupo"><input type="checkbox" data-g="${esc(g)}" ${marc && marc === doGrupo.length ? 'checked' : ''} ${marc && marc < doGrupo.length ? 'data-ind="1"' : ''}>${esc(g)}</label>`;
+        }
+        h += `<label class="multi-op${o.grupo !== undefined ? ' rec' : ''}"><input type="checkbox" value="${esc(o.v)}" ${sel.has(o.v) ? 'checked' : ''}>${esc(o.rot)}</label>`;
+      });
+      lista.innerHTML = h || '<div class="sub" style="padding:8px 10px">Nenhuma opção encontrada.</div>';
+      lista.querySelectorAll('[data-ind]').forEach(i => { i.indeterminate = true; });
+      rotulo();
+    };
+    const fechar = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.addEventListener('click', () => {
+      const abrir = pop.hidden;
+      menus.forEach(m => m.fechar());
+      if(abrir){ pop.hidden = false; btn.setAttribute('aria-expanded', 'true'); busca.value = ''; desenhar(); (busca.hidden ? lista.querySelector('input') : busca)?.focus(); }
+    });
+    busca.addEventListener('input', desenhar);
+    lista.addEventListener('change', e => {
+      const i = e.target; if(i.tagName !== 'INPUT') return;
+      if(i.dataset.g !== undefined){ ops.filter(o => o.grupo === i.dataset.g).forEach(o => { if(i.checked) sel.add(o.v); else sel.delete(o.v); }); }
+      else if(i.checked) sel.add(i.value); else sel.delete(i.value);
+      desenhar(); aoMudar();
+    });
+    pop.querySelector('.multi-acoes').addEventListener('click', e => {
+      const m = e.target.dataset.m; if(!m) return;
+      const q = fold(busca.value);
+      if(m === 'limpar') sel.clear();
+      else ops.filter(o => !q || fold(o.rot).includes(q) || fold(o.grupo || '').includes(q)).forEach(o => sel.add(o.v));
+      desenhar(); aoMudar();
+    });
+    el.addEventListener('keydown', e => { if(e.key === 'Escape' && !pop.hidden){ fechar(); btn.focus(); } });
+    const api = {
+      fechar,
+      opcoes(novas){ ops = novas; Array.from(sel).forEach(v => { if(!ops.some(o => o.v === v)) sel.delete(v); }); if(!pop.hidden) desenhar(); else rotulo(); },
+      atualizar(){ if(!pop.hidden) desenhar(); else rotulo(); }
+    };
+    menus.push(api);
+    return api;
+  }
+  document.addEventListener('click', e => { if(!e.target.closest('.multi')) menus.forEach(m => m.fechar()); });
+
   const comTicket = clientes.filter(c => c.tickets.length);
-  opcoes(selUf, Array.from(new Set(comTicket.map(c => c.uf))).sort(cmpTxt));
-  function opcoesFilial(){
-    const atual = st.filial;
-    const l = Array.from(new Set(comTicket.filter(c => !st.uf || c.uf === st.uf).map(c => c.filial))).sort(cmpTxt);
-    selFil.innerHTML = '<option value="">Todas</option>'; opcoes(selFil, l);
-    st.filial = l.includes(atual) ? atual : ''; selFil.value = st.filial;
+  const simples = l => l.map(v => ({v, rot:v}));
+  const mUf = menuMulti('f-uf', st.uf, () => { cascata(); novoFiltro(); });
+  const mFil = menuMulti('f-filial', st.filial, () => { cascata(); novoFiltro(); });
+  const mRep = menuMulti('f-rep', st.rep, () => novoFiltro());
+  const mSt = menuMulti('f-status', st.status, () => novoFiltro());
+  const mSf = menuMulti('f-safra', st.safra, () => novoFiltro());
+  function cascata(){
+    mUf.opcoes(simples(Array.from(new Set(comTicket.map(c => c.uf))).sort(cmpTxt)));
+    mFil.opcoes(simples(Array.from(new Set(comTicket.filter(c => !st.uf.size || st.uf.has(c.uf)).map(c => c.filial))).sort(cmpTxt)));
+    mRep.opcoes(simples(Array.from(new Set(comTicket.filter(c => (!st.uf.size || st.uf.has(c.uf)) && (!st.filial.size || st.filial.has(c.filial))).map(c => c.rep))).sort(cmpTxt)));
   }
-  function opcoesRep(){
-    const atual = st.rep;
-    const l = Array.from(new Set(comTicket.filter(c => (!st.uf || c.uf === st.uf) && (!st.filial || c.filial === st.filial)).map(c => c.rep))).sort(cmpTxt);
-    selRep.innerHTML = '<option value="">Todos</option>'; opcoes(selRep, l);
-    st.rep = l.includes(atual) ? atual : ''; selRep.value = st.rep;
-  }
-  opcoesFilial(); opcoesRep();
-  /* status: tipo da fase (grupo) e cada fase */
+  cascata();
+  /* status: cada fase, agrupada pelo tipo (Em cadastro, Em análise, Aprovada, Reprovada) */
   (() => {
     const fasesPorTipo = new Map();
     tickets.forEach(t => { if(!fasesPorTipo.has(t.faseTipo)) fasesPorTipo.set(t.faseTipo, new Set()); fasesPorTipo.get(t.faseTipo).add(t.fase); });
-    const tipos = Array.from(fasesPorTipo.keys()).sort((a,b) => (ORDEM_TIPO.indexOf(a) + 9) % 9 - (ORDEM_TIPO.indexOf(b) + 9) % 9);
-    selSt.insertAdjacentHTML('beforeend', tipos.map(tp => {
-      const rot = TIPOS[tp] ? TIPOS[tp].nome : (tp || 'Sem tipo');
-      const fs = Array.from(fasesPorTipo.get(tp)).sort((a,b) => ordemFase(a) - ordemFase(b) || cmpTxt(a,b));
-      return `<optgroup label="${esc(rot)}"><option value="T:${esc(tp)}">Todas: ${esc(rot.toLowerCase())}</option>${fs.map(f => `<option value="F:${esc(f)}">${esc(f)}</option>`).join('')}</optgroup>`;
-    }).join(''));
+    const ordT = tp => { const i = ORDEM_TIPO.indexOf(tp); return i < 0 ? 9 : i; };
+    const l = [];
+    Array.from(fasesPorTipo.keys()).sort((a,b) => ordT(a) - ordT(b)).forEach(tp => {
+      const grupo = TIPOS[tp] ? TIPOS[tp].nome : (tp || 'Sem tipo');
+      Array.from(fasesPorTipo.get(tp)).sort((a,b) => ordemFase(a) - ordemFase(b) || cmpTxt(a,b)).forEach(f => l.push({v:f, rot:f, grupo}));
+    });
+    mSt.opcoes(l);
   })();
-  opcoes(selSf, Array.from(new Set(tickets.flatMap(t => Array.from(t.safras)))).sort(cmpSafra));
+  mSf.opcoes(simples(Array.from(new Set(tickets.flatMap(t => Array.from(t.safras)))).sort(cmpSafra)));
+
+  const okSf = sf => !st.safra.size || st.safra.has(sf);
+  /* culturas de uma proposta, respeitando o filtro de safra: crop -> {sf:Set, s, a, clean} */
+  function culturasTk(t){
+    const m = new Map();
+    t.linhas.forEach(l => {
+      if(!okSf(l.sf)) return;
+      const x = m.get(l.crop) || {crop:l.crop, sf:new Set(), s:0, a:0, clean:0};
+      x.sf.add(l.sf);
+      if(l.k === 'S') x.s += l.v; else { x.a += l.v; x.clean += l.clean; }
+      m.set(l.crop, x);
+    });
+    return m;
+  }
+  const fSafras = set => { const l = Array.from(set).sort(cmpSafra); return l.length ? (l.length > 3 ? esc(l.slice(0,3).join(', ')) + ` <span class="sub">+${l.length - 3}</span>` : esc(l.join(', '))) : '<span class="sub">—</span>'; };
 
   let chave = null, vis = null;
+  const filtrosAtivos = () => !!(st.uf.size || st.filial.size || st.rep.size || st.status.size || st.safra.size || st.busca || st.foco);
   function calcular(){
-    const k = [st.uf, st.filial, st.rep, st.status, st.safra, st.busca, st.foco || ''].join('|');
+    const j = set => Array.from(set).sort().join('\u0002');
+    const k = [j(st.uf), j(st.filial), j(st.rep), j(st.status), j(st.safra), st.busca, st.foco || ''].join('|');
     if(k === chave) return; chave = k;
     const q = fold(st.busca), qd = dig(st.busca);
     const okCli = c => {
       if(st.foco) return c.id === st.foco;
-      if(st.uf && c.uf !== st.uf) return false;
-      if(st.filial && c.filial !== st.filial) return false;
-      if(st.rep && c.rep !== st.rep) return false;
+      if(st.uf.size && !st.uf.has(c.uf)) return false;
+      if(st.filial.size && !st.filial.has(c.filial)) return false;
+      if(st.rep.size && !st.rep.has(c.rep)) return false;
       return true;
     };
     const okTk = t => {
-      if(st.status){ const tp = st.status.slice(0,2), v = st.status.slice(2); if(tp === 'T:' ? t.faseTipo !== v : t.fase !== v) return false; }
-      if(st.safra && !t.safras.has(st.safra)) return false;
+      if(st.status.size && !st.status.has(t.fase)) return false;
+      if(st.safra.size && !Array.from(t.safras).some(sf => st.safra.has(sf))) return false;
       if(q && !st.foco){
         const casaCli = t.c.nome_f.indexOf(q) >= 0 || (qd.length >= 3 && t.c.doc_d.indexOf(qd) >= 0);
         if(!casaCli && t.ident_f !== q) return false;
@@ -1022,7 +1124,7 @@ function iniciarPainel(){
     clientes.forEach(c => { if(!okCli(c)) return; c.tickets.forEach(t => { if(okTk(t)) lista.push(t); }); });
     vis = {tickets:lista};
     st.av.est.pg = 1; st.av.det.pg = 1; st.lc.pg = 1;
-    document.getElementById('btn-limpar').hidden = !(st.uf || st.filial || st.rep || st.status || st.safra || st.busca || st.foco);
+    document.getElementById('btn-limpar').hidden = !filtrosAtivos();
   }
 
   /* ===================== tabela dinâmica em árvore ===================== */
@@ -1086,9 +1188,10 @@ function iniciarPainel(){
   function ticketsEsteira(){ return vis.tickets.filter(t => t.andamento || (st.estRep && t.reprovada)); }
 
   function aggEst(l){
-    const a = {n:l.length, cli:new Set(), resp:new Set(), fases:new Set(), solic:0, somaD:0, nD:0, maxD:null, somaC:0, nC:0};
+    const a = {n:l.length, cli:new Set(), resp:new Set(), fases:new Set(), solic:0, aprov:0, nAprov:0, somaD:0, nD:0, maxD:null, somaC:0, nC:0};
     l.forEach(t => {
       a.cli.add(t.c.id); a.resp.add(t.resp); a.fases.add(t.fase); a.solic += t.solic;
+      if(t.va){ a.aprov += t.va; a.nAprov++; }
       if(t.diasFase !== null){ a.somaD += t.diasFase; a.nD++; if(a.maxD === null || t.diasFase > a.maxD) a.maxD = t.diasFase; }
       if(t.diasCriacao !== null){ a.somaC += t.diasCriacao; a.nC++; }
     });
@@ -1102,7 +1205,8 @@ function iniciarPainel(){
     const emAnalise = l.filter(t => t.faseTipo === 'IN_PROGRESS').length;
     document.getElementById('k-est').innerHTML = kpiHtml([
       {i:'doc', v:fN(a.n), r:'Propostas na esteira', d:`${fN(emAnalise)} em análise e ${fN(l.filter(t => t.faseTipo === 'BACKLOG').length)} em cadastro${st.estRep ? `, ${fN(l.filter(t => t.reprovada).length)} reprovadas` : ''}`},
-      {i:'dinheiro', v:fRc(a.solic), r:'Valor solicitado na esteira', d:'Valor médio: ' + fRc(a.n ? a.solic / a.n : 0)},
+      {i:'dinheiro', v:fRc(a.solic), r:'Valor solicitado na esteira', d:`Valor médio: ${fRc(a.n ? a.solic / a.n : 0)} | aprovado em alçadas: ${fRc(a.aprov)} (${plural(a.nAprov, 'proposta', 'propostas')})`,
+       f:'aprovado em alçadas = valor da última aprovação já registrada nas propostas que ainda estão na esteira.'},
       {i:'clientes', v:fN(a.cli.size), r:'Clientes na esteira', d:`${plural(a.resp.size, 'responsável', 'responsáveis')} com proposta`},
       {i:'relogio', v:a.medD === null ? '—' : plural(Math.round(a.medD), 'dia', 'dias'), r:'Tempo médio na fase', d:'Mediana: ' + (() => { const v = l.map(t => t.diasFase).filter(x => x !== null).sort((x,y) => x - y); return v.length ? plural(v[Math.floor((v.length - 1) / 2)], 'dia', 'dias') : '—'; })(), c: a.medD > DIAS_ALERTA ? 'alerta' : (a.medD > DIAS_OURO ? 'ouro' : ''),
        f:'dias desde a última movimentação da proposta na Tarken (atualização ou aprovação, o que for mais recente). Estimativa.'},
@@ -1145,8 +1249,10 @@ function iniciarPainel(){
       : ((a, b) => (val(b) - val(a)) || cmpTxt(a.rot, b.rot));
     const nos = ordenarArvore(arvore(l, niveis, aggEst), cmp);
     const ultimoCli = niveis[niveis.length - 1] === NIVEIS_EST.cli;
+    const soConcluidas = st.status.size && tickets.every(t => !st.status.has(t.fase) || t.aprovada);
+    const recuoCult = nivel => 13 + (nivel + 1) * 24 + 26;
     cfgEst = {
-      id:'est', cols:11, nos, vazio: st.status && /^T:CONCLUDED|^F:8/.test(st.status) ? 'A esteira não mostra propostas concluídas. Troque o filtro de status.' : 'Nenhuma proposta na esteira para os filtros aplicados.',
+      id:'est', cols:12, nos, vazio: soConcluidas ? 'A esteira não mostra propostas concluídas. Troque o filtro de status.' : 'Nenhuma proposta na esteira para os filtros aplicados.',
       celulas: no => { const a = no.a, umaFase = a.fases.size === 1 ? Array.from(a.fases)[0] : null;
         const tk1 = no.itens[0];
         const umCli = a.cli.size === 1;
@@ -1156,14 +1262,28 @@ function iniciarPainel(){
                `<td><span class="sub">${plural(a.n, 'proposta', 'propostas')}</span></td>` +
                `<td class="num">${a.medD === null ? '—' : `<span class="sub">média</span> ${fN(a.medD, 0)} <span class="sub">| máx.</span> ${tag(fN(a.maxD), tomDias(a.maxD))}`}</td>` +
                `<td></td><td class="num">${a.medC === null ? '—' : '<span class="sub">média</span> ' + fN(a.medC, 0)}</td>` +
-               `<td class="num">${fR(a.solic)}</td><td><span class="sub">${a.resp.size === 1 ? esc(Array.from(a.resp)[0]) : plural(a.resp.size, 'responsável', 'responsáveis')}</span></td>`; },
+               `<td class="num">${fR(a.solic)}</td><td class="num">${fR(a.aprov)}</td><td><span class="sub">${a.resp.size === 1 ? esc(Array.from(a.resp)[0]) : plural(a.resp.size, 'responsável', 'responsáveis')}</span></td>`; },
       ordFolha:(a, b) => (b.diasFase ?? -1) - (a.diasFase ?? -1),
-      folha: (t, nivel) => `<tr class="st-${tomDias(t.diasFase) === 'ok' ? 'ok' : (tomDias(t.diasFase) || 'neutro')}"><td style="padding-left:${13 + nivel * 24}px"><b style="font-weight:500">Proposta ${esc(t.ident)}</b>${t.faseAp ? `<br><span class="sub">Últ. aprovação: ${esc(t.faseAp)}</span>` : ''}</td>` +
-        `<td>${ultimoCli ? '<span class="sub">' + esc(docTxt(t.c.doc)) + '</span>' : `<span class="cli">${avatar(t.c.nome)}<button class="lnk" data-act="foco" data-id="${esc(t.c.id)}">${esc(t.c.nome)}</button></span>`}</td>` +
-        `<td class="nw">${t.c.rep === SEM_REP ? tag(SEM_REP, 'alerta') : esc(t.c.rep)}</td><td class="nw">${esc(t.c.filial)}</td>` +
-        `<td>${tag(t.fase, t.sit.tom)}</td><td>${fDH(t.atual)}</td><td class="num">${fDias(t.diasFase)}</td>` +
-        `<td>${fDH(t.criada)}</td><td class="num">${t.diasCriacao === null ? '—' : fN(t.diasCriacao)}</td>` +
-        `<td class="num">${fR(t.solic)}</td><td>${t.resp !== t.respEmail && t.respEmail ? `<span title="${esc(t.respEmail)}">${esc(t.resp)}</span>` : esc(t.resp)}</td></tr>`
+      folha: (t, nivel) => {
+        const cm = culturasTk(t), ab = cm.size > 0 && st.av.est.det.has(t.id);
+        const nome = `Proposta ${esc(t.ident)}`;
+        const rot = cm.size ? `<button class="alt" data-act="avd" data-t="est" data-id="${esc(t.id)}" aria-expanded="${ab}" title="Ver valores por cultura e safra">${nome}</button>` : `<b style="font-weight:500;padding-left:26px">${nome}</b>`;
+        const info = [cm.size ? plural(cm.size, 'cultura', 'culturas') : '', t.faseAp ? 'últ. aprovação: ' + esc(t.faseAp) : ''].filter(Boolean).join(' | ');
+        let h = `<tr class="st-${tomDias(t.diasFase) === 'ok' ? 'ok' : (tomDias(t.diasFase) || 'neutro')}"><td style="padding-left:${13 + nivel * 24}px">${rot}${info ? `<br><span class="sub nw" style="padding-left:26px">${info}</span>` : ''}</td>` +
+          `<td>${ultimoCli ? '<span class="sub">' + esc(docTxt(t.c.doc)) + '</span>' : `<span class="cli">${avatar(t.c.nome)}<button class="lnk" data-act="foco" data-id="${esc(t.c.id)}">${esc(t.c.nome)}</button></span>`}</td>` +
+          `<td class="nw">${t.c.rep === SEM_REP ? tag(SEM_REP, 'alerta') : esc(t.c.rep)}</td><td class="nw">${esc(t.c.filial)}</td>` +
+          `<td>${tag(t.fase, t.sit.tom)}</td><td>${fDH(t.atual)}</td><td class="num">${fDias(t.diasFase)}</td>` +
+          `<td>${fDH(t.criada)}</td><td class="num">${t.diasCriacao === null ? '—' : fN(t.diasCriacao)}</td>` +
+          `<td class="num">${fR(t.solic)}</td><td class="num">${fR(t.va)}</td><td>${t.resp !== t.respEmail && t.respEmail ? `<span title="${esc(t.respEmail)}">${esc(t.resp)}</span>` : esc(t.resp)}</td></tr>`;
+        if(ab){
+          Array.from(cm.values()).sort((x, y) => (y.a - x.a) || (y.s - x.s) || cmpTxt(x.crop, y.crop)).forEach(x => {
+            h += `<tr class="cult"><td style="padding-left:${recuoCult(nivel)}px">${x.crop === SEM_CULT ? `<span class="sub">${SEM_CULT}</span>` : esc(x.crop)}</td>` +
+                 `<td class="nw"><span class="sub">Safra</span> ${fSafras(x.sf)}</td><td colspan="7"></td>` +
+                 `<td class="num">${fR(x.s)}</td><td class="num">${fR(x.a)}</td><td></td></tr>`;
+          });
+        }
+        return h;
+      }
     };
     rArvore(cfgEst);
   }
@@ -1194,21 +1314,22 @@ function iniciarPainel(){
     ]);
   }
 
-  /* --- a) propostas por cliente e cultura --- */
+  /* --- a) propostas por cliente > cultura > proposta ---
+     Valores somados a partir das linhas da proposta (tarken_tickets_row), respeitando o filtro de safra,
+     para que cada nível seja a soma do nível de baixo. */
   function aggCliente(c, l){
-    const x = {c, n:l.length, ap:0, solic:0, aprov:0, clean:0, cultClean:0, cult:new Map()};
+    const x = {c, n:l.length, ap:0, solic:0, aprov:0, clean:0, sf:new Set(), cult:new Map()};
     l.forEach(t => {
-      x.solic += t.solic;
       if(t.aprovada) x.ap++;
       const ok = limOk(t);
-      if(ok){ x.aprov += t.va; x.clean += t.vc; }
-      const culturas = new Set([...t.cS.keys(), ...(ok ? t.cA.keys() : [])]);
-      culturas.forEach(k => {
-        const y = x.cult.get(k) || {k, tk:new Set(), ap:0, solic:0, aprov:0, clean:0};
-        y.tk.add(t.id); if(t.aprovada) y.ap++;
-        y.solic += t.cS.get(k) || 0;
-        if(ok){ const a = t.cA.get(k); if(a){ y.aprov += a.v; y.clean += a.clean; x.cultClean += a.clean; } }
-        x.cult.set(k, y);
+      culturasTk(t).forEach(y => {
+        const Y = x.cult.get(y.crop) || {k:y.crop, sf:new Set(), tks:[], ap:0, solic:0, aprov:0, clean:0};
+        const a = ok ? y.a : 0, cl = ok ? y.clean : 0;
+        y.sf.forEach(sf => { Y.sf.add(sf); x.sf.add(sf); });
+        Y.solic += y.s; Y.aprov += a; Y.clean += cl; if(t.aprovada) Y.ap++;
+        Y.tks.push({t, sf:y.sf, s:y.s, a, clean:cl});
+        x.solic += y.s; x.aprov += a; x.clean += cl;
+        x.cult.set(y.crop, Y);
       });
     });
     return x;
@@ -1219,29 +1340,40 @@ function iniciarPainel(){
     const o = st.lcOrd, val = {aprov:x => x.aprov, clean:x => x.clean, solic:x => x.solic, qtd:x => x.n}[o];
     cliLc = Array.from(por.entries()).map(([id, lt]) => aggCliente(porId.get(id), lt))
       .sort((a,b) => o === 'nome' ? cmpTxt(a.c.nome, b.c.nome) : (val(b) - val(a)) || cmpTxt(a.c.nome, b.c.nome));
-    document.getElementById('lim-cli-sub').innerHTML = 'Abra o cliente para ver as culturas. A cultura vem das linhas da proposta (Cultura); o valor aprovado por cultura vem das linhas da última aprovação. ' +
+    document.getElementById('lim-cli-sub').innerHTML = 'Abra o cliente para ver as culturas e a cultura para ver as propostas. Cultura e safra (Ciclo) vêm das linhas da proposta; o valor aprovado por cultura vem das linhas da última aprovação. ' +
       (MODO_CLEAN === 'modalidade' ? 'O limite clean por cultura soma as linhas aprovadas com modalidade Clean.' : 'O limite clean por cultura é o clean da aprovação rateado pelo valor aprovado de cada cultura.') +
-      (st.vig ? ' <b>Somente aprovações dentro da validade.</b>' : '');
+      (st.vig ? ' <b>Somente aprovações dentro da validade.</b>' : '') + (st.safra.size ? ' <b>Valores só das linhas das safras filtradas.</b>' : '');
     const tb = document.getElementById('t-lc'), pagEl = document.getElementById('pag-lc');
-    if(!cliLc.length){ tb.innerHTML = '<tr><td colspan="9" class="vazio">Nenhuma proposta para os filtros aplicados.</td></tr>'; pagEl.innerHTML = ''; paginaLc = []; return; }
+    if(!cliLc.length){ tb.innerHTML = '<tr><td colspan="10" class="vazio">Nenhuma proposta para os filtros aplicados.</td></tr>'; pagEl.innerHTML = ''; paginaLc = []; return; }
     const tot = Math.max(1, Math.ceil(cliLc.length / POR_PAGINA)); st.lc.pg = Math.min(Math.max(1, st.lc.pg), tot);
     paginaLc = cliLc.slice((st.lc.pg - 1) * POR_PAGINA, st.lc.pg * POR_PAGINA);
     pagEl.innerHTML = `<span>${plural(cliLc.length, 'cliente', 'clientes')}</span>` + (tot > 1 ?
       `<button class="btn" data-act="lcpg" data-p="1" ${st.lc.pg <= 1 ? 'disabled' : ''}>Primeira</button><button class="btn" data-act="lcpg" data-p="${st.lc.pg - 1}" ${st.lc.pg <= 1 ? 'disabled' : ''}>Anterior</button>` +
       `<span>Página ${fN(st.lc.pg)} de ${fN(tot)}</span><button class="btn" data-act="lcpg" data-p="${st.lc.pg + 1}" ${st.lc.pg >= tot ? 'disabled' : ''}>Próxima</button><button class="btn" data-act="lcpg" data-p="${tot}" ${st.lc.pg >= tot ? 'disabled' : ''}>Última</button>` : '');
+    const pctClean = (cl, ap) => ap ? fPct(pct(cl, ap)) : '<span class="sub">—</span>';
     const h = [];
     paginaLc.forEach(x => {
       const c = x.c, ab = st.lc.ab.has(c.id) || !!st.foco;
-      const dif = MODO_CLEAN === 'modalidade' && Math.abs(x.cultClean - x.clean) > 1 ? ' ' + `<span class="tag ouro" title="Soma do clean por cultura (modalidade Clean): R$ ${fN(x.cultClean, 0)}">≠ culturas</span>` : '';
       h.push(`<tr class="grupo"><td><button class="alt" data-act="lc" data-id="${esc(c.id)}" aria-expanded="${ab}">${esc(c.nome)}</button><br><span class="sub nw" style="padding-left:26px">${esc(docTxt(c.doc))} | ${plural(x.cult.size, 'cultura', 'culturas')}</span>${filtrarLnk(c)}</td>` +
+             `<td class="nw">${fSafras(x.sf)}</td>` +
              `<td class="nw">${c.rep === SEM_REP ? tag(SEM_REP, 'alerta') : esc(c.rep)}${c.outrosVinc ? ` <span class="sub" title="O cliente tem vínculo em outras filiais ou com outros representantes no ERP">+${fN(c.outrosVinc)} vínculo${c.outrosVinc > 1 ? 's' : ''}</span>` : ''}</td><td class="nw">${esc(c.filial)}</td>` +
-             `<td class="num">${fN(x.n)}</td><td class="num">${fN(x.ap)}</td><td class="num">${fR(x.solic)}</td><td class="num">${fR(x.aprov)}</td><td class="num">${fR(x.clean)}${dif}</td>` +
-             `<td class="num">${x.aprov ? fPct(pct(x.clean, x.aprov)) : '<span class="sub">—</span>'}</td></tr>`);
+             `<td class="num">${fN(x.n)}</td><td class="num">${fN(x.ap)}</td><td class="num">${fR(x.solic)}</td><td class="num">${fR(x.aprov)}</td><td class="num">${fR(x.clean)}</td>` +
+             `<td class="num">${pctClean(x.clean, x.aprov)}</td></tr>`);
       if(!ab) return;
       Array.from(x.cult.values()).sort((a,b) => (b.aprov - a.aprov) || (b.solic - a.solic) || cmpTxt(a.k, b.k)).forEach(y => {
-        h.push(`<tr><td style="padding-left:37px">${y.k === SEM_CULT ? `<span class="sub">${SEM_CULT}</span>` : esc(y.k)}</td><td></td><td></td>` +
-               `<td class="num">${fN(y.tk.size)}</td><td class="num">${fN(y.ap)}</td><td class="num">${fR(y.solic)}</td><td class="num">${fR(y.aprov)}</td><td class="num">${fR(y.clean)}</td>` +
-               `<td class="num">${y.aprov ? fPct(pct(y.clean, y.aprov)) : '<span class="sub">—</span>'}</td></tr>`);
+        const kc = c.id + '\u0001' + y.k, abC = st.lc.abC.has(kc);
+        h.push(`<tr class="grupo2 nv"><td style="padding-left:37px"><button class="alt" data-act="lcc" data-k="${esc(kc)}" aria-expanded="${abC}" style="font-weight:500">${y.k === SEM_CULT ? SEM_CULT : esc(y.k)}</button></td>` +
+               `<td class="nw">${fSafras(y.sf)}</td><td></td><td></td>` +
+               `<td class="num">${fN(y.tks.length)}</td><td class="num">${fN(y.ap)}</td><td class="num">${fR(y.solic)}</td><td class="num">${fR(y.aprov)}</td><td class="num">${fR(y.clean)}</td>` +
+               `<td class="num">${pctClean(y.clean, y.aprov)}</td></tr>`);
+        if(!abC) return;
+        y.tks.slice().sort((a,b) => (b.a - a.a) || (b.s - a.s) || cmpTxt(b.t.criada, a.t.criada)).forEach(z => {
+          const t = z.t;
+          h.push(`<tr class="st-${t.sit.tom === 'ok' ? 'ok' : (t.sit.tom || 'neutro')}"><td style="padding-left:87px"><b style="font-weight:500">Proposta ${esc(t.ident)}</b><br><span class="sub nw">criada em ${fData(t.criada)}${t.vv ? ' | validade ' + fData(t.vv) : ''}</span></td>` +
+                 `<td class="nw">${fSafras(z.sf)}</td><td colspan="2">${tag(t.fase, t.sit.tom)}</td>` +
+                 `<td></td><td class="num">${t.aprovada ? (limOk(t) ? tag('Aprovada', 'ok') : tag('Vencida', 'alerta')) : '<span class="sub">—</span>'}</td>` +
+                 `<td class="num">${fR(z.s)}</td><td class="num">${fR(z.a)}</td><td class="num">${fR(z.clean)}</td><td class="num">${pctClean(z.clean, z.a)}</td></tr>`);
+        });
       });
     });
     tb.innerHTML = h.join('');
@@ -1310,16 +1442,11 @@ function iniciarPainel(){
   }
 
   /* ===================== eventos ===================== */
-  const novoFiltro = () => { st.foco = null; st.av.est.ab.clear(); st.av.det.ab.clear(); st.lc.ab.clear(); render(); };
-  selUf.addEventListener('change', () => { st.uf = selUf.value; opcoesFilial(); opcoesRep(); novoFiltro(); });
-  selFil.addEventListener('change', () => { st.filial = selFil.value; opcoesRep(); novoFiltro(); });
-  selRep.addEventListener('change', () => { st.rep = selRep.value; novoFiltro(); });
-  selSt.addEventListener('change', () => { st.status = selSt.value; novoFiltro(); });
-  selSf.addEventListener('change', () => { st.safra = selSf.value; novoFiltro(); });
+  function novoFiltro(){ st.foco = null; st.av.est.ab.clear(); st.av.est.det.clear(); st.av.det.ab.clear(); st.lc.ab.clear(); st.lc.abC.clear(); render(); }
   let tBusca;
   const busca = document.getElementById('f-busca');
   busca.addEventListener('input', e => { clearTimeout(tBusca); tBusca = setTimeout(() => { st.busca = e.target.value.trim(); novoFiltro(); }, 250); });
-  document.getElementById('est-por').addEventListener('change', e => { st.estPor = e.target.value; st.av.est = {ab:new Set(), mais:new Map(), pg:1}; rEsteira(); });
+  document.getElementById('est-por').addEventListener('change', e => { st.estPor = e.target.value; st.av.est = {ab:new Set(), mais:new Map(), pg:1, det:new Set()}; rEsteira(); });
   document.getElementById('est-ord').addEventListener('change', e => { st.estOrd = e.target.value; rEsteira(); });
   const notaEst = document.getElementById('nota-esteira'), notaTempo = ' <b>Tempo na fase</b> é estimado pela última movimentação da proposta (atualização ou aprovação na Tarken), porque o histórico de transições de fase não é gravado no banco (os_jobs).';
   document.getElementById('est-rep').addEventListener('change', e => {
@@ -1339,19 +1466,21 @@ function iniciarPainel(){
       case 'aba': trocarAba(k); break;
       case 'sub': trocarSub(k); break;
       case 'av': alternar(st.av[t].ab, k); rArvore(cfgDe(t)); break;
+      case 'avd': alternar(st.av[t].det, id); rArvore(cfgDe(t)); break;
       case 'avm': st.av[t].mais.set(k, (st.av[t].mais.get(k) || LOTE) + LOTE); rArvore(cfgDe(t)); break;
       case 'avpg': st.av[t].pg = p; rArvore(cfgDe(t)); document.getElementById('t-' + t).closest('.bloco').scrollIntoView({block:'start'}); break;
       case 'avexp': abrirPagina(cfgDe(t)); rArvore(cfgDe(t)); break;
-      case 'avcol': st.av[t].ab.clear(); rArvore(cfgDe(t)); break;
+      case 'avcol': st.av[t].ab.clear(); st.av[t].det.clear(); rArvore(cfgDe(t)); break;
       case 'lc': alternar(st.lc.ab, id); rTabelaLc(vis.tickets); break;
+      case 'lcc': alternar(st.lc.abC, k); rTabelaLc(vis.tickets); break;
       case 'lcpg': st.lc.pg = p; rTabelaLc(vis.tickets); document.getElementById('t-lc').closest('.bloco').scrollIntoView({block:'start'}); break;
       case 'lcexp': paginaLc.forEach(x => st.lc.ab.add(x.c.id)); rTabelaLc(vis.tickets); break;
-      case 'lccol': st.lc.ab.clear(); rTabelaLc(vis.tickets); break;
+      case 'lccol': st.lc.ab.clear(); st.lc.abC.clear(); rTabelaLc(vis.tickets); break;
       case 'foco': { st.foco = id; render(); const fe = document.getElementById('foco'); if(fe.scrollIntoView) fe.scrollIntoView({behavior:'smooth', block:'start'}); break; }
       case 'limpaFoco': st.foco = null; render(); break;
       case 'limpar':
-        st.uf = st.filial = st.rep = st.status = st.safra = st.busca = ''; st.foco = null;
-        selUf.value = ''; selSt.value = ''; selSf.value = ''; busca.value = ''; opcoesFilial(); opcoesRep(); novoFiltro(); break;
+        [st.uf, st.filial, st.rep, st.status, st.safra].forEach(x => x.clear()); st.busca = ''; busca.value = '';
+        cascata(); menus.forEach(m => m.atualizar()); novoFiltro(); break;
     }
   });
 
