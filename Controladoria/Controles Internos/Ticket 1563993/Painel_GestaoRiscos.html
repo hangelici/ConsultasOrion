@@ -2,6 +2,12 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
+     v1.2.1 (04/12/2026): dados exclusivamente pelo banco MySQL (views via Thymeleaf): botões Atualizar bases e Carregar
+     arquivos ocultos na barra Dados e na tela sem dados; grupo Dados exibido só quando há avisos de inconsistência.
+     v1.2.0 (04/12/2026): versão com banco de dados (Thymeleaf) + ajustes v1.0.7 a v1.1.1 da linha SharePoint:
+     v1.1.0 (04/12/2026): conciliação SGI × Checklist por item (TERCEIROS com múltiplos códigos), índice de conciliação,
+     rankings de pendências, mapa de inconsistências e composição dos chamados; abas Base Detalhada e Controle de Dados
+     ocultas; botões de carga/limpeza/compartilhamento da barra Dados removidos da interface; botão de filtros no cabeçalho.
      v1.0.9 (04/12/2026): planos de ação (SGI) passam a vir dos tickets da view os_ft_ticket_riscos_compliance com o campo
      "terceiro" preenchido (ID_ITEM do Checklist); o arquivo do SGI deixa de ser necessário quando a view está ativa.
      v1.0.8 (02/12/2026): sem a tela inicial de escolha de módulo: o painel abre direto na Análise de risco (Visão Executiva).
@@ -614,6 +620,39 @@ body:not(.os-home-mode) #app #fixedHeaderDock #tabs{display:block!important;over
 @media (max-width:1120px){#app #tabs .tab .ti{display:none}}
 @media (max-width:820px){#app #tabs .tab .tl{display:none}#app #tabs .tab .ti{display:inline}#app #tabs .tab{font-size:15px!important}}
 @media print{#app #tabs{display:none!important}}
+/* ===== v1.0.7 — Botão de avisos de inconsistência ===== */
+#btnAvisos{position:relative;border-color:#F9AC00!important}
+#btnAvisos[hidden]{display:none!important}
+#btnAvisos[aria-pressed="true"]{background:rgba(249,172,0,.18)}
+#btnAvisos .av-badge{position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#B3261E;color:#fff;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;border:1.5px solid #280B04;box-sizing:border-box}
+#btnAvisos.novo{animation:avPulse 1.4s ease-in-out 3}
+@keyframes avPulse{0%,100%{box-shadow:0 0 0 0 rgba(249,172,0,.7)}50%{box-shadow:0 0 0 8px rgba(249,172,0,0)}}
+body.gr-avisos-ocultos #app #avisoBar{display:none!important}
+@media (prefers-reduced-motion:reduce){#btnAvisos.novo{animation:none}}
+
+/* ===== v1.1.0 ===== */
+#app #top .top-filt-old{position:absolute;top:10px;right:16px;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.92);background:rgba(40,11,4,.45);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;transition:background .15s,transform .15s}
+#app #top .top-filt:hover{background:rgba(255,194,14,.22);transform:scale(1.05)}
+#app #top .top-filt.on{background:rgba(255,194,14,.2);border-color:#FFC20E}
+#app #top .top-filt:focus-visible{outline:2px solid #FFC20E;outline-offset:2px}
+#app #top .top-filt .tf-badge{position:absolute;top:-5px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#FFC20E;color:#280B04;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;border:1.5px solid #280B04;box-sizing:border-box}
+#app #top .top-filt .tf-badge[hidden]{display:none}
+body.gr-nofilter #app #top .top-filt{display:none}
+#side .s-group[hidden],#side .sdiv[hidden]{display:none!important}
+table.hm i.mi{display:block;width:22px;height:4px;border-radius:2px;margin:0 auto 5px}
+table.hm tfoot td{height:34px;cursor:default}
+#coTk .badge,#coCod .badge{font-size:10.5px;margin:1px 0}
+@media print{#app #top .top-filt{display:none!important}}
+
+/* ===== v1.1.1 ===== */
+#app #top #userBox{display:none!important}
+#side .sb-filt{position:relative}
+#side .sb-filt.on{background:rgba(255,194,14,.18)}
+#side .sb-filt .tf-badge{position:absolute;top:-5px;right:-7px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#FFC20E;color:#280B04;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;border:1.5px solid #280B04;box-sizing:border-box}
+#side .sb-filt .tf-badge[hidden]{display:none}
+body.gr-nofilter #side .sb-filt{opacity:.35;pointer-events:none}
+/* v1.2.1: sem carga manual (dados pelo MySQL) */
+.pg-empty .mbtns{display:none!important}
 </style>
 </head>
 <body>
@@ -642,6 +681,10 @@ body:not(.os-home-mode) #app #fixedHeaderDock #tabs{display:block!important;over
       <span class="s-title" id="sNavT">Navegação</span>
       <button class="sbtn" data-act="home" data-tipside="Visão Executiva" aria-label="Visão Executiva"><img src="data:image/png;base64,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" alt=""></button>
       <button class="sbtn" data-act="clear" data-tipside="Limpar filtros" aria-label="Limpar filtros"><img src="data:image/png;base64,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" alt=""></button>
+      <button type="button" id="topFilt" class="sbtn sbtn-svg sb-filt" data-tipside="Ocultar filtros" aria-pressed="true" aria-label="Ocultar filtros" title="Ocultar filtros">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFC20E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z"/></svg>
+          <span class="tf-badge" id="tfBadge" hidden></span>
+        </button>
       <button class="sbtn" data-act="next" id="bNext" data-tipside="Próxima página" aria-label="Próxima página"><img src="data:image/png;base64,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" alt=""></button>
       <button class="sbtn" data-act="prev" id="bPrev" data-tipside="Página anterior" aria-label="Página anterior"><img src="data:image/png;base64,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" alt=""></button>
       <button class="sbtn" data-act="memo" data-tipside="Memorial de Cálculo" aria-label="Memorial de Cálculo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAE4AAABPCAYAAABF9vO4AAAH8UlEQVR42u2ca4xV1RXHf/vORR6CDA/NDLbyzBQqD4Ui0uoHKGmrBiSxVmIbrdRCaI0fNE1GPxBNTHTaYI2f2rRp06qIpsZHDILaWA1Vi00VqQrUWqRIp/KwgBTk9ffDWYdujvO4Z2b22edOuhJC5t6z9/rv/9l77bX3XWs5SiaSHOCyHzvnVCacLhI5w4C5wGxgOvAFYBwwvJum+4HtwFbgTeA14BXn3MF+S5ykycBVwGVGWqWTRz8BDgD/tb+HAGcBAzt5/iTwCvAM8JhzbkvdEydpOPAd4EbggszX/wQ2AJuAt4D3gPedc4c66etMYCwwATgfmAFcAnw+8+gbwC+BB51z+6knkdQsaZWkg/qfnJC0TtIKSeP7UNd463Od6UjloGForgfCRki6V9JhbwDbJN0q6ZwC9J9jurZ5+g8bphFlJMxJ+r6kvR7gVyUtlFSJgKdiul/18Ow1jK4spI2T9KIHcKukK0v0Uq80TKm8KGlcbFBLJO03QEcktUo6o4Qr4gzDdsSw7pe0JAaQBkn3eW/xNUktdWCDWwxrKvdJaihK+VBJaz3l90oaUEc7/gDDnMpaSUNDK22U9CdT+Imka6lTkXStjUE2psZgzqykTZ6NuJQ6F0mXejZ6kznsfapgiDfTdkuaST8RSTNtTOnMG9KXG8GT3kybTT8TSbO9mfdkn2wYku62Do9Kmkc/FUnzbIySdHdvO1vk7T5LIw1osqSbJN0l6RZJswLqWuqNd1FPOxkjaY918rMIhI2S9Jg6lmDev6Sfm449ksb0pIOnrIO/ShpUMGmNkraoa/l3CPIkDbIxS9JTeRtfbQ2PS7owwmz7lWqTPwTSf6GNXZKurrXRYEk7rFFbBNJGe6BrkVmBcLRZ/zskDa6lQas12BX8KNKx/sXKJ7cEPFruMh2ttdiW9E7thki76HdzEndXQCw3eHd5px3JspeMy4CRwN+BByK5VB/mfP5fAbE8YFyMNG46ZLcqaacxvCyiIzosc/XenUwOjGeZ6dkpqdqVbdlTkzEMC/bHNZL2uwKwDPb82cVd+W2rSnD8GZi5ju9I3pE0siA8qzr062xTSO+mppfk7DjQZl522R43P6+xQCzTvTvIRv+L6+yLLZRMzOZdbrvtYkmjIuFITzLX+R8+FMvhraPbk9Qhfsj/sN0+nPd/irq8dpKkdgAnaSLwLnAMGO6cOxwJWBMwDWgBzjYfcx/wF+Bl59zxyMQNJomWGgBMQtI1xuTGCMb/CrvG+Vs3O+guSTeWYNZtNDzXVO0tQxI1VITyKcCtwDfpPh4ulWbgF5IucM7dFJG7TSQxfdOqtjQgCbUqQh4Fpvaw7Q8lbXTO/TYScSlHLRWSmDNIIh1Dz7ZGkti23sjKiDMu5WhsBUivhz8oQPFUeh/MODH0+bQLSTkaUwVSh3JPAYp3AOvsRmMjsBk4DHwVaMtB6ngghrOecjQKb+dqjLgEqOFs6stVkTA2pgAqlEfy3DYfig22FMSZc3l+D2xNKYirRsRxCZ2H42flCPBOJJxVn7h9pwxePPlGjmf/GPH4lXK0zydudETivpbj2acj4hztE5fai3GR7Nu5OU8ST0QkLuXogwpJRgvAxEhgvp7nrOic2x6RuJSj9yqeoZ1aB8Q9HnkzTS9E3q6QZOEBzIywTBuABXWyTAHSOJrNaRrRSXOImwombk6O08KHMbNiJDUZjpOSRlSccx951yXzSrxMfx852Tfl5i3n3EepA/yc/X9ZBMe3ZuIiL9OUm2f9aTjfpuG+opI9LHHuPzmW6oSIy3SAcSNJ808z0mZDeh77mh/MhBykHYh8ll7k2dmGU2dV59wJ4BF7rqgg6TwzaFvkZZpy8ohxdRqr07wQg7EFvMVv5Zhx6yPOtrFehOi0z9yOOOc2k+TINwA3F4ApTwZLQ8TZdrPp32AcdcjuQmP249C57F6Adi1yQtLtkmZJ+pKk6yX92hJ45wfE2GxcSNLC7na61+3B+wMTN0t9I98LiPF+0/F6t863/bqe2ropIY9b3k7eG5keCN8Uz7ZdUWuj9dbghZDHnEwKUE/kzwF9zBdyb0yWgp3mry8PvGS/LelATsI+Nhv3uUCYlnt1BlryNr7NA9kSmLwmST+RtL0LsnZKetA2laEBsbRIOmQ6b+upDdpgHbxpJXqKOlEssOjLxZK+UtStjaQzbayysTf0tKPzvISRNaUpdhLOrq3xEkLO622HC7yaRW39mLg2z2dc0FedLvdsTWs/JK3VG9/yvu78zv5IXoa0O0IpucdT8tOSxZ7kHUvFxpDKPaEVrvSUPWFlG+uNtGGGPZWVRSle6lVM2CppRh2RNsOr7nW08CINViWm3UvV+VGH2XXlIaxqGNPUq/Zo1XrM41/vnx0lXVxC0i42bKcuRov+KbQzx/EHmfPmw5ImlYCwSYbl1G8XhtWV6a2eK2l1JstvdcgCK93c9a3OFEVYbQE+pbUlc6xCqjKF+VaELDBqhUVXZArrybDMqact/yJJj0o6lrkCf8muwef2piyklW+ca329lClle8x0XxRqfK4AApuA64ElfLaI8lHgbZKw/X+QFFXeTZJslkZdVklSl84mKZY8niRq6ItAlvg3gDXAb5xz7SHH5QqehZOAy0kilL5M78Nn9wIvA88Da51z7xY1lpjRP44kq2ciSVpUs82qs4BB9g+SYOkjJPXPd5Mkl7xPUtZiV6xAnE8Bl/Bx64+ckwQAAAAASUVORK5CYII=" alt=""></button>
@@ -657,6 +700,10 @@ body:not(.os-home-mode) #app #fixedHeaderDock #tabs{display:block!important;over
       </button>
       <button class="sbtn" id="btnClearBase" data-tipside="Limpar bases do navegador" aria-label="Limpar bases"><img src="data:image/png;base64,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" alt=""></button>
       <button class="sbtn" id="btnShare" data-tipside="Compartilhar (uso interno)" aria-label="Compartilhar"><img src="data:image/png;base64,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" alt=""></button>
+      <button class="sbtn sbtn-svg" id="btnAvisos" hidden data-tipside="Avisos de inconsistência" aria-label="Avisos de inconsistência" aria-pressed="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 1.6 20.6a1 1 0 0 0 .9 1.5h19a1 1 0 0 0 .9-1.5L12 2.8z" fill="#F9AC00"/><path d="M12 9v5.5" stroke="#280B04" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#280B04"/></svg>
+        <span class="av-badge" id="avBadge"></span>
+      </button>
       <input type="file" id="fileIn" accept=".xlsx,.xlsm,.xls" multiple hidden data-audit="Carga de bases (.xlsx)">
     </div>
   </nav>
@@ -845,7 +892,19 @@ body:not(.os-home-mode) #app #fixedHeaderDock #tabs{display:block!important;over
     <!-- 9 · Conciliação -->
     <section class="page" id="p9">
       <div class="grid g6" id="coKpi"></div>
-      <div class="panel"><div class="ph"><div><h2>Achados sem registro no SGI</h2><p>Itens “Não conforme” sem registro no SGI vinculado a esta auditoria</p></div><button class="ibtn" data-memo="cobertura" aria-label="Memorial">i</button></div><div id="coGap"></div></div>
+      <div class="grid g6" id="coKpi2"></div>
+      <div class="grid g2e">
+        <div class="panel"><div class="ph"><div><h2>Composição da conciliação</h2><p>Situação de cada achado (Checklist) em relação aos chamados do SGI. Clique para filtrar.</p></div><button class="ibtn" data-memo="conciliacao" aria-label="Memorial">i</button></div><div id="coComp"></div></div>
+        <div class="panel"><div class="ph"><div><h2>Itens por chamado</h2><p>Quantos itens de auditoria cada chamado do SGI contempla no campo TERCEIROS</p></div><button class="ibtn" data-memo="conciliacao" aria-label="Memorial">i</button></div><div id="coMulti"></div></div>
+      </div>
+      <div class="grid g2e">
+        <div class="panel"><div class="ph"><div><h2>Ranking: unidades com mais pendências</h2><p>Achados sem chamado ou só com chamado cancelado. Clique para filtrar a unidade.</p></div><button class="ibtn" data-memo="conciliacao" aria-label="Memorial">i</button></div><div id="coRkUn"></div></div>
+        <div class="panel"><div class="ph"><div><h2>Ranking: processos com achados sem vinculação</h2><p>Achados do processo sem chamado no SGI. Clique para filtrar o processo.</p></div><button class="ibtn" data-memo="conciliacao" aria-label="Memorial">i</button></div><div id="coRkPr"></div></div>
+      </div>
+      <div class="panel"><div class="ph"><div><h2>Mapa de inconsistências SGI × Checklist</h2><p>Quantidade de ocorrências por unidade e tipo de inconsistência. Clique em uma unidade para filtrar.</p></div><button class="ibtn" data-memo="inconsist" aria-label="Memorial">i</button></div><div class="hm-scroll"><table class="hm" id="coMapa"></table></div></div>
+      <div class="panel"><div class="ph"><div><h2>Conciliação por chamado</h2><p>Cada chamado do SGI com os itens informados em TERCEIROS e quantos foram conciliados com achados</p></div><button class="ibtn" data-memo="conciliacao" aria-label="Memorial">i</button></div><div id="coTk"></div></div>
+      <div class="panel"><div class="ph"><div><h2>Itens dos chamados (código a código)</h2><p>Cada código do campo TERCEIROS separado e verificado contra o Checklist</p></div><button class="ibtn" data-memo="inconsist" aria-label="Memorial">i</button></div><div id="coCod"></div></div>
+      <div class="panel"><div class="ph"><div><h2>Achados sem chamado no SGI</h2><p>Itens “Não conforme” sem nenhum chamado vinculado a esta auditoria</p></div><button class="ibtn" data-memo="cobertura" aria-label="Memorial">i</button></div><div id="coGap"></div></div>
       <div class="panel"><div class="ph"><div><h2>Registros do SGI sem vínculo</h2><p>TERCEIROS vazio, inexistente, sem auditoria carregada, ambíguo ou apontando para item que não é “Não conforme”</p></div><button class="ibtn" data-memo="vinculo" aria-label="Memorial">i</button></div><div id="coOrf"></div></div>
       <div class="panel"><div class="ph"><div><h2>Qualidade dos dados do SGI</h2><p>Campos obrigatórios para governança dos prazos</p></div><button class="ibtn" data-memo="qualidade" aria-label="Memorial">i</button></div><div id="coDq"></div></div>
     </section>
@@ -922,7 +981,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.0.9', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.2.1', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -939,6 +998,8 @@ const CFG = {
   tickets: { fonte: 'dw_os.os_ft_ticket_riscos_compliance (DBLINK DBMYSQL_PUBLIC)', variavel: 'OS_TICKETS_RISCOS', url: '' },
   // Checklist pela view: códigos de status do Checklist Fácil e checklists fora do escopo (comparação sem acento, em maiúsculas)
   checklistView: { fonte: 'dw_os.vw_checklist', status: { 6: 'Concluído' }, excluirChecklists: [/RELATORIO DIARIO DE OBRA/] },
+  // Interface (v1.1.0): abas ocultas temporariamente e botões da barra Dados removidos (integração MySQL)
+  ui: { abasOcultas: [10, 12], botoesDadosOcultos: ['btnSync', 'btnUpload', 'btnClearBase', 'btnShare'] },
   pesosIGU: { conf: 0.4, pont: 0.3, reinc: 0.2, cob: 0.1 },
   pesosIDG: { pont: 0.5, backlog: 0.3, efic: 0.2 },
   faixasIndice: [
@@ -1385,6 +1446,8 @@ function renderFiltros() {
     `<button class="clear" id="btnClearF" type="button">⌫ Limpar Filtros</button>`;
   const nCk = fCK().length, nS = fSGI().length;
   const rec = document.body.classList.contains('gr-fcollapsed');
+  const nAt = F.safra.size + F.ano.size + F.mes.size + ['regiao', 'uf', 'tipo', 'unidade', 'processo', 'resp', 'sit', 'stach'].filter(k => F[k]).length;
+  const tf = $('#topFilt'); if (tf) { const lb = (rec ? 'Mostrar filtros' : 'Ocultar filtros') + (nAt ? ` (${nAt} ativo${nAt > 1 ? 's' : ''})` : ''); tf.setAttribute('aria-pressed', String(!rec)); tf.setAttribute('aria-label', lb); tf.dataset.tipside = lb; tf.removeAttribute('title'); tf.classList.toggle('on', !rec); const bd = $('#tfBadge'); bd.hidden = !nAt; bd.textContent = nAt; }
   $('#activeF').innerHTML = `<span>${esc(filtrosTexto())} | <b>${fmtN(nCk)}</b> de ${fmtN(CK.length)} itens do Checklist | <b>${fmtN(nS)}</b> de ${fmtN(SGI.length)} registros do SGI</span><button type="button" class="f-tog" id="fTog" aria-expanded="${!rec}">${rec ? '▼ Mostrar filtros' : '▲ Recolher filtros'}</button>`;
 }
 document.addEventListener('click', e => {
@@ -1393,7 +1456,7 @@ document.addEventListener('click', e => {
     F[k].has(v) ? F[k].delete(v) : F[k].add(v); renderFiltros(); render(); return;
   }
   if (e.target.closest('#btnClearF')) limparFiltros();
-  if (e.target.closest('#fTog')) { const r = document.body.classList.toggle('gr-fcollapsed'); try { localStorage.setItem('ourosafra.risco.filtrosRecolhidos', r ? '1' : '0'); } catch (x) { } renderFiltros(); }
+  if (e.target.closest('#fTog,#topFilt')) { const r = document.body.classList.toggle('gr-fcollapsed'); try { localStorage.setItem('ourosafra.risco.filtrosRecolhidos', r ? '1' : '0'); } catch (x) { } renderFiltros(); }
 });
 document.addEventListener('change', e => { const s = e.target.closest('[data-fs]'); if (s) { F[s.dataset.fs] = s.value; renderFiltros(); render(); } });
 
@@ -1629,9 +1692,9 @@ window.addEventListener('resize', atualizarSticky); window.addEventListener('loa
   if (pref === '1' || (pref == null && window.innerHeight < 720)) document.body.classList.add('gr-fcollapsed'); })();
 const TITULOS = { 13: 'Achados por Item', 14: 'Gestão de Tickets', 1: 'Visão Executiva', 2: 'Achados', 3: 'Evolução', 4: 'Planos de Ação', 5: 'Prazos e Vencimentos', 6: 'Reincidência', 7: 'Gestores', 8: 'Ranking de Unidades', 9: 'Conciliação Checklist × SGI', 10: 'Base Detalhada', 11: 'Memorial de Cálculo', 12: 'Controle de Dados' };
 // Ordem de navegação (próxima/anterior) igual à ordem das abas
-const ORDEM = [1, 2, 13, 3, 4, 14, 5, 6, 7, 8, 9, 10, 11, 12];
+const ORDEM = [1, 2, 13, 3, 4, 14, 5, 6, 7, 8, 9, 10, 11, 12].filter(n => !(CFG.ui.abasOcultas || []).includes(n));
 function go(n) {
-  n = +n;
+  n = +n; if (n && !ORDEM.includes(n)) n = 1;
   if (!n) n = 1; // sem tela inicial: abre direto na Análise de risco (Visão Executiva)
   if (!n) { PAGE = 0; document.body.classList.add('os-home-mode'); $('#home').classList.remove('hidden'); renderHome(); try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) { } return; }
   PAGE = n; document.body.classList.remove('os-home-mode'); $('#home').classList.add('hidden');
@@ -1662,7 +1725,7 @@ function renderBaseInfo() {
   if (b.catalogo) p.push(`Cadastro de itens: ${fmtN(CAT.length)}`);
   const ult = Math.max(b.checklist?.em || 0, b.sgi?.em || 0);
   if (ult) p.push('atualizado em ' + fmtDH(ult));
-  $('#baseInfo').innerHTML = p.join(' | ');
+  $('#baseInfo').innerHTML = `<span title="${esc(p.slice(1).join(' | ').replace(/<[^>]+>/g, ''))}">${p[0]}</span>`;
   $('#confBar').innerHTML = `<span>🔒 CONFIDENCIAL | USO INTERNO OURO SAFRA</span>${DEMO ? '<span class="cb-demo">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span>' : ''}<span class="cb-ref">Posição de referência dos prazos: ${fmtD(HOJE)}</span>`;
   avisos();
 }
@@ -1678,8 +1741,30 @@ function avisos() {
   const idade = BASES.sgi?.modificado ? Math.round((Date.now() - BASES.sgi.modificado) / DIA) : null;
   if (!DEMO && idade != null && idade > 7) a.push(['warn', `O arquivo do SGI foi gravado há ${idade} dias. Confirme se a extração ODBC / Power Query está atualizada.`]);
   $('#avisoBar').innerHTML = a.map(([c, t]) => `<div class="av ${c}"><span>⚠</span><span>${t}</span></div>`).join('');
+  // v1.0.7: botão na barra Dados, visível somente quando há avisos; contador e destaque quando surgem avisos novos
+  const b = $('#btnAvisos'); if (!b) return;
+  const grp = b.closest('.s-group'); if (grp) { grp.hidden = !a.length; const dv = grp.previousElementSibling; if (dv && dv.classList.contains('sdiv')) dv.hidden = !a.length; }
+  const assin = a.map(x => x[1].replace(/<[^>]+>/g, '')).join('|');
+  b.hidden = !a.length; $('#avBadge').textContent = a.length > 9 ? '9+' : a.length || '';
+  const ocultos = document.body.classList.contains('gr-avisos-ocultos');
+  b.setAttribute('aria-pressed', String(!ocultos));
+  b.dataset.tipside = a.length ? `${ocultos ? 'Mostrar' : 'Ocultar'} avisos de inconsistência (${a.length})` : 'Avisos de inconsistência';
+  b.setAttribute('aria-label', b.dataset.tipside);
+  if (a.length && ocultos && assin !== AV_ASSIN) { b.classList.remove('novo'); void b.offsetWidth; b.classList.add('novo'); }
+  AV_ASSIN = assin;
+  if (typeof atualizarSticky === 'function') atualizarSticky();
 }
-window.renderUser = function () {
+let AV_ASSIN = '';
+(function () { let p = null; try { p = localStorage.getItem('ourosafra.risco.avisosOcultos'); } catch (e) { } if (p !== '0') document.body.classList.add('gr-avisos-ocultos'); })();
+document.addEventListener('click', e => {
+  if (!e.target.closest('#btnAvisos')) return;
+  const ocultos = document.body.classList.toggle('gr-avisos-ocultos');
+  try { localStorage.setItem('ourosafra.risco.avisosOcultos', ocultos ? '1' : '0'); } catch (x) { }
+  const n = $('#avisoBar').children.length;
+  logAdd({ acao: 'Visualização', operacao: ocultos ? 'Avisos de inconsistência ocultados' : 'Avisos de inconsistência exibidos', obs: `${n} aviso(s) ativo(s): ` + [...$('#avisoBar').children].map(d => d.textContent.replace(/\s+/g, ' ').trim()).join(' || ').slice(0, 900) });
+  avisos(); if (!ocultos) window.scrollTo({ top: 0, behavior: 'smooth' });
+  toast(ocultos ? 'Avisos ocultados. O botão ⚠ na barra Dados continua indicando a quantidade.' : 'Avisos exibidos.');
+});window.renderUser = function () {
   const box = $('#userBox'); if (!box) return;
   const u = USER;
   box.innerHTML = `<span class="grc-l">USUÁRIO: ${esc(u && u.nome ? u.nome : 'não identificado')}</span><span class="grc-l">SSO Microsoft 365: ${location.protocol === 'https:' ? 'verificando…' : 'abra pelo endereço HTTPS da Central GRC'}</span>`;
@@ -1870,7 +1955,7 @@ function render() {
   $$('.pg-empty').forEach(e => e.remove()); $$('.page.nodata').forEach(p => p.classList.remove('nodata'));
   if (!CK.length && !SGI.length && PAGE !== 11 && PAGE !== 12 && PAGE !== 14) {
     pg.classList.add('nodata');
-    pg.insertAdjacentHTML('afterbegin', `<div class="pg-empty"><div class="empty-base"><h2>Nenhuma base carregada</h2><p>Use <b>Atualizar bases</b> para ler da pasta 02_Base_Dados do SharePoint a <b>Base_CheckList.xlsx</b> (resultados), o <b>SGI HTML .xlsx</b> e, opcionalmente, o <b>CheckList HTML .xlsx</b> (cadastro de itens), ou carregue os arquivos manualmente.</p>
+    pg.insertAdjacentHTML('afterbegin', `<div class="pg-empty"><div class="empty-base"><h2>Nenhum dado recebido do banco</h2><p>As views do Checklist e dos tickets (MySQL) não retornaram dados nesta abertura. Recarregue a página; se persistir, acione a TI responsável pela integração.</p>
       <div class="mbtns" style="justify-content:center"><button class="btn" data-cmd="sync">⟳ Atualizar bases</button><button class="btn alt" data-cmd="upload">⬆ Carregar arquivos</button><button class="btn alt" data-cmd="demo">Ver com dados de demonstração</button></div></div></div>`);
     return;
   }
@@ -2508,17 +2593,90 @@ function pRanking(X) {
 
 /* ---------- 9 · Conciliação ---------- */
 const MATCH = { 'sem-avaliacao': ['Código no cadastro, sem auditoria carregada', 's-noprazo'], vinculado: ['Vinculado', 's-ok'], ambiguo: ['Ambíguo', 's-avenc'], orfao: ['Código não encontrado no Checklist', 's-venc'], 'sem-chave': ['TERCEIROS vazio', 's-gap'], 'item-nao-nc': ['Item não está como “Não conforme”', 's-warn'] };
+// ===== Conciliação SGI × Checklist por item (v1.1.0) =====
+// Um chamado pode contemplar vários itens: TERCEIROS é separado (; , | / espaço) e cada código é conciliado individualmente.
+const INC = [
+  ['semChamado', 'Achado sem chamado', '#7A1710'], ['soCancelado', 'Achado só com chamado cancelado', '#B3261E'], ['duplicado', 'Achado em mais de um chamado', '#F9AC00'],
+  ['codInexistente', 'Código SGI inexistente', '#8A8A8A'], ['codNaoNc', 'Código SGI de item não “Não conforme”', '#8B6B43'], ['codOutraAud', 'Código SGI de outra auditoria', '#7C64A8'],
+  ['codSemAud', 'Código SGI sem auditoria carregada', '#0F8795'], ['ambiguo', 'Vínculo ambíguo', '#E5533D'], ['semChave', 'Chamado sem TERCEIROS', '#3D0B07']
+];
+const COD_ST = { conciliado: ['Conciliado', 's-ok'], outraAud: ['NC de outra auditoria', 's-warn'], naoNc: ['Item não “Não conforme”', 's-conclate'], semAud: ['Sem auditoria carregada', 's-noprazo'], inexistente: ['Código inexistente', 's-venc'] };
+function conciliacao(X) {
+  const { nc, sgi } = X;
+  const idx = groupBy(CK.filter(r => r.codItem), r => r.codItem), catIdx = new Set((CAT || []).map(c => c.codItem));
+  const codigos = [];
+  sgi.forEach(s => {
+    const lig = new Set(s.cks.filter(r => r.cls === 'NC').map(r => r.codItem));
+    s.codSt = s.tercs.map(c => { let st;
+      if (lig.has(c) && s.match !== 'item-nao-nc') st = 'conciliado';
+      else { const rs = idx.get(c) || []; st = rs.some(r => r.cls === 'NC') ? 'outraAud' : rs.length ? 'naoNc' : catIdx.has(c) ? 'semAud' : 'inexistente'; }
+      const o = { s, cod: c, st, ck: (idx.get(c) || [])[0] || null }; codigos.push(o); return st; });
+    s.nConc = s.codSt.filter(x => x === 'conciliado').length;
+    s.conc = !s.tercs.length ? 'semChave' : s.nConc === s.tercs.length ? 'total' : s.nConc ? 'parcial' : 'nenhum';
+  });
+  const comp = r => !r.sgis.length ? 'semChamado' : r.sgis.every(s => s.sit === 'cancel') ? 'soCancelado' : 'ativo';
+  const ach = nc.map(r => ({ r, comp: comp(r), dup: r.sgis.filter(s => s.sit !== 'cancel').length > 1 }));
+  const conc = ach.filter(a => a.comp !== 'semChamado').length, ativos = ach.filter(a => a.comp === 'ativo').length;
+  const codConc = codigos.filter(c => c.st === 'conciliado').length;
+  const indice = pct(conc + codConc, nc.length + codigos.length);
+  // inconsistências por unidade
+  const inc = [];
+  ach.forEach(a => { if (a.comp === 'semChamado') inc.push(['semChamado', a.r.unidade, a.r]); if (a.comp === 'soCancelado') inc.push(['soCancelado', a.r.unidade, a.r]); if (a.dup) inc.push(['duplicado', a.r.unidade, a.r]); });
+  codigos.forEach(c => { const u = c.ck ? c.ck.unidade : c.s.unidade; const m = { inexistente: 'codInexistente', naoNc: 'codNaoNc', outraAud: 'codOutraAud', semAud: 'codSemAud' }[c.st]; if (m) inc.push([m, u, c]); });
+  sgi.forEach(s => { if (s.match === 'ambiguo') inc.push(['ambiguo', s.unidade, s]); if (s.match === 'sem-chave') inc.push(['semChave', s.unidade, s]); });
+  return { ach, conc, ativos, codigos, codConc, indice, inc };
+}
 function pConc(X) {
-  const { nc, sgi } = X; const gap = nc.filter(r => !r.sgis.length); const prob = sgi.filter(s => s.match !== 'vinculado');
-  const dq = qualidadeSGI(sgi);
+  const { nc, sgi } = X, C = conciliacao(X); const dq = qualidadeSGI(sgi);
+  const gap = nc.filter(r => !r.sgis.length), semTrat = C.ach.filter(a => a.comp !== 'ativo').length;
+  const multi = sgi.filter(s => s.tercs.length > 1), fx = C.indice == null ? null : faixaIdx(C.indice);
+  const codProb = C.codigos.filter(c => c.st !== 'conciliado'), prob = sgi.filter(s => s.match !== 'vinculado');
   $('#coKpi').innerHTML = [
-    kpi({ t: 'Cobertura no SGI', v: fmtP(pct(nc.length - gap.length, nc.length)), cls: 'k-green', share: fmtN(nc.length), shareLbl: 'achados', foot: [['Com registro', fmtN(nc.length - gap.length)]], memo: 'cobertura' }),
-    kpi({ t: 'Achados sem registro', v: fmtN(gap.length), cls: 'k-red', share: fmtN(gap.filter(r => r.dtfim != null || r.dtini != null ? (HOJE - sod(r.dtfim ?? r.dtini)) / DIA > 15 : false).length), shareLbl: 'há mais de 15 dias', foot: [['Abrir registro no SGI', '']], memo: 'cobertura', filter: 'stach:gap' }),
-    kpi({ t: 'Registros vinculados', v: fmtN(sgi.filter(s => s.match === 'vinculado').length), cls: 'k-green', share: fmtP(pct(sgi.filter(s => s.match === 'vinculado').length, sgi.length), 0), shareLbl: 'do SGI', foot: [['Chave TERCEIROS × Código do item', '']], memo: 'vinculo' }),
-    kpi({ t: 'Registros sem vínculo', v: fmtN(sgi.filter(s => s.match === 'orfao' || s.match === 'sem-chave').length), cls: 'k-red', share: fmtN(sgi.filter(s => s.match === 'sem-chave').length), shareLbl: 'TERCEIROS vazio', foot: [['Código inexistente', fmtN(sgi.filter(s => s.match === 'orfao').length)]], memo: 'vinculo' }),
-    kpi({ t: 'Vínculos a revisar', v: fmtN(sgi.filter(s => s.match === 'ambiguo' || s.match === 'item-nao-nc').length), cls: 'k-amber', share: fmtN(sgi.filter(s => s.match === 'ambiguo').length), shareLbl: 'ambíguos', foot: [['Item não NC', fmtN(sgi.filter(s => s.match === 'item-nao-nc').length)]], memo: 'vinculo' }),
-    kpi({ t: 'Qualidade dos dados do SGI', v: fmtP(dq.score), cls: dq.score >= 95 ? 'k-green' : dq.score >= 85 ? 'k-amber' : 'k-red', share: fmtN(dq.comProblema), shareLbl: 'registros com pendência', foot: [['Regras verificadas', fmtN(dq.regras.length)]], memo: 'qualidade' })
+    kpi({ t: 'Achados (Checklist)', v: fmtN(nc.length), cls: 'k-red', share: fmtN(uniq(nc.map(r => r.aval)).length), shareLbl: 'auditorias', foot: [['Unidades', fmtN(uniq(nc.map(r => r.ukey)).length)]], memo: 'conciliacao', go: 2 }),
+    kpi({ t: 'Chamados (SGI)', v: fmtN(sgi.length), cls: 'k-teal', share: fmtN(C.codigos.length), shareLbl: 'itens informados', foot: [['Cancelados', fmtN(sgi.filter(s => s.sit === 'cancel').length)]], memo: 'conciliacao', go: 14 }),
+    kpi({ t: 'Itens conciliados', v: fmtN(C.conc), cls: 'k-green', share: fmtP(pct(C.conc, nc.length), 0), shareLbl: 'dos achados', foot: [['Códigos SGI conciliados', fmtN(C.codConc)]], memo: 'conciliacao' }),
+    kpi({ t: 'Itens sem chamado SGI', v: fmtN(gap.length), cls: 'k-red', share: fmtN(gap.filter(r => (r.dtfim ?? r.dtini) != null && (HOJE - sod(r.dtfim ?? r.dtini)) / DIA > 15).length), shareLbl: 'há mais de 15 dias', foot: [['Abrir chamado no SGI', '']], memo: 'cobertura', filter: 'stach:gap' }),
+    kpi({ t: 'Cobertura planos (%)', v: fmtP(pct(C.ativos, nc.length)), cls: (pct(C.ativos, nc.length) ?? 0) >= 95 ? 'k-green' : (pct(C.ativos, nc.length) ?? 0) >= 80 ? 'k-amber' : 'k-red', share: fmtN(C.ativos), shareLbl: 'com chamado ativo', foot: [['Meta sugerida', '100%']], memo: 'cobertura' }),
+    kpi({ t: 'Índice de conciliação', v: fmtD1(C.indice), cls: fx ? (C.indice >= 85 ? 'k-green' : C.indice >= 70 ? 'k-amber' : 'k-red') : '', share: fx ? fx.nome : '—', shareLbl: 'faixa', foot: [['Escala de 0 a 100', '']], memo: 'conciliacao' })
   ].join('');
+  $('#coKpi2').innerHTML = [
+    kpi({ t: 'Achados sem tratativa', v: fmtN(semTrat), cls: 'k-red', share: fmtN(C.ach.filter(a => a.comp === 'soCancelado').length), shareLbl: 'só cancelado', foot: [['Sem chamado', fmtN(gap.length)]], memo: 'conciliacao' }),
+    kpi({ t: 'Chamados multi-itens', v: fmtN(multi.length), cls: 'k-teal', share: fmtD1(sgi.filter(s => s.tercs.length).length ? C.codigos.length / sgi.filter(s => s.tercs.length).length : null), shareLbl: 'itens por chamado', foot: [['Maior chamado', fmtN(Math.max(0, ...sgi.map(s => s.tercs.length))) + ' itens']], memo: 'conciliacao' }),
+    kpi({ t: 'Chamados parciais', v: fmtN(sgi.filter(s => s.conc === 'parcial').length), cls: 'k-amber', share: fmtN(sgi.filter(s => s.conc === 'nenhum').length), shareLbl: 'nenhum item', foot: [['Totalmente', fmtN(sgi.filter(s => s.conc === 'total').length)]], memo: 'conciliacao' }),
+    kpi({ t: 'Códigos SGI órfãos', v: fmtN(codProb.length), cls: codProb.length ? 'k-red' : 'k-green', share: fmtN(codProb.filter(c => c.st === 'inexistente').length), shareLbl: 'inexistentes', foot: [['Item não NC', fmtN(codProb.filter(c => c.st === 'naoNc').length)]], memo: 'inconsist' }),
+    kpi({ t: 'Achados duplicados', v: fmtN(C.ach.filter(a => a.dup).length), cls: 'k-amber', share: fmtN(sgi.filter(s => s.match === 'ambiguo').length), shareLbl: 'vínculos ambíguos', foot: [['Possível duplicidade', '']], memo: 'inconsist' }),
+    kpi({ t: 'Qualidade dados SGI', v: fmtP(dq.score), cls: dq.score >= 95 ? 'k-green' : dq.score >= 85 ? 'k-amber' : 'k-red', share: fmtN(dq.comProblema), shareLbl: 'com pendência', foot: [['Regras verificadas', fmtN(dq.regras.length)]], memo: 'qualidade' })
+  ].join('');
+  $('#coComp').innerHTML = donut([
+    { n: 'Conciliado com chamado ativo', v: C.ativos, c: '#4F7A28' }, { n: 'Só com chamado cancelado', v: C.ach.filter(a => a.comp === 'soCancelado').length, c: '#C9B98F', k: 'canc' },
+    { n: 'Sem chamado no SGI', v: gap.length, c: '#7A1710', k: 'gap' }].filter(p => p.v), { centerLbl: 'achados', filterKey: 'stach' });
+  const fxI = [['1 item', 1, 1], ['2 itens', 2, 2], ['3 itens', 3, 3], ['4 a 5 itens', 4, 5], ['6 ou mais', 6, 1e9]];
+  $('#coMulti').innerHTML = hbars(fxI.map(([l, a, b]) => { const ss = sgi.filter(s => s.tercs.length >= a && s.tercs.length <= b); return { label: l, sub: `${fmtN(sum(ss.map(s => s.tercs.length)))} itens · ${fmtN(ss.filter(s => s.conc === 'parcial').length)} parcial(is)`, segs: [{ v: ss.filter(s => s.conc === 'total').length, c: '#4F7A28', n: 'Totalmente conciliados' }, { v: ss.filter(s => s.conc === 'parcial').length, c: '#F9AC00', fg: '#280B04', n: 'Parcialmente' }, { v: ss.filter(s => s.conc === 'nenhum').length, c: '#B3261E', n: 'Nenhum item conciliado' }] }; }).filter(i => sum(i.segs.map(x => x.v))), { pv: i => fmtN(sum(i.segs.map(x => x.v))) }) + `<div class="legend">${legend([['Totalmente conciliados', '#4F7A28'], ['Parcialmente', '#F9AC00'], ['Nenhum item conciliado', '#B3261E']])}</div>` + (sgi.some(s => !s.tercs.length) ? `<p class="ef-note">${fmtN(sgi.filter(s => !s.tercs.length).length)} chamado(s) sem TERCEIROS.</p>` : '');
+  const rk = (key, fk) => [...groupBy(C.ach, a => a.r[key])].map(([k, as]) => { const sc = as.filter(a => a.comp === 'semChamado').length, ca = as.filter(a => a.comp === 'soCancelado').length; return { label: k, p: pct(sc + ca, as.length), sub: `${fmtN(sc + ca)} de ${fmtN(as.length)} achados (${fmtP(pct(sc + ca, as.length), 0)})`, segs: [{ v: sc, c: '#7A1710', n: 'Sem chamado' }, { v: ca, c: '#C9B98F', fg: '#280B04', n: 'Só cancelado' }] }; }).filter(i => i.segs[0].v + i.segs[1].v).sort((a, b) => (b.segs[0].v + b.segs[1].v) - (a.segs[0].v + a.segs[1].v) || b.p - a.p).slice(0, 15);
+  const vazio = '<div class="empty">Nenhuma pendência de vinculação no filtro. ✓</div>';
+  const ru = rk('unidade'), rp = rk('zona');
+  $('#coRkUn').innerHTML = ru.length ? hbars(ru, { filterKey: 'unidade', sel: F.unidade }) + `<div class="legend">${legend([['Sem chamado', '#7A1710'], ['Só cancelado', '#C9B98F']])}</div>` : vazio;
+  $('#coRkPr').innerHTML = rp.length ? hbars(rp, { filterKey: 'processo', sel: F.processo }) + `<div class="legend">${legend([['Sem chamado', '#7A1710'], ['Só cancelado', '#C9B98F']])}</div>` : vazio;
+  // mapa de inconsistências
+  const tipos = INC.filter(t => C.inc.some(x => x[0] === t[0]));
+  const linhas = [...groupBy(C.inc, x => x[1] || '(não informada)')].map(([u, xs]) => ({ u, xs })).sort((a, b) => b.xs.length - a.xs.length).slice(0, 30);
+  const mx = Math.max(1, ...linhas.flatMap(l => tipos.map(t => l.xs.filter(x => x[0] === t[0]).length)));
+  const cor = v => { if (!v) return ['var(--surface-2)', 'var(--muted)']; const q = v / mx; return q <= .25 ? ['#FFE088', '#280B04'] : q <= .5 ? ['#F9AC00', '#280B04'] : q <= .75 ? ['#E5533D', '#fff'] : ['#B3261E', '#fff']; };
+  $('#coMapa').innerHTML = linhas.length ? `<thead><tr><th class="rh">Unidade</th>${tipos.map(t => `<th><i class="mi" style="background:${t[2]}"></i>${esc(t[1])}</th>`).join('')}<th class="tot">Total</th></tr></thead><tbody>${linhas.map(l => `<tr><td class="rl" data-filter="unidade:${esc(l.u)}" style="cursor:pointer">${esc(l.u)}</td>${tipos.map(t => { const v = l.xs.filter(x => x[0] === t[0]).length; const [bg, fg] = cor(v); return v ? `<td style="background:${bg};color:${fg};cursor:default" title="${esc(l.u)} · ${esc(t[1])}">${fmtN(v)}</td>` : '<td class="nd" style="cursor:default">—</td>'; }).join('')}<td class="tot"><b>${fmtN(l.xs.length)}</b></td></tr>`).join('')}</tbody><tfoot><tr><td class="rl"><b>Total</b></td>${tipos.map(t => `<td class="tot"><b>${fmtN(C.inc.filter(x => x[0] === t[0]).length)}</b></td>`).join('')}<td class="tot"><b>${fmtN(C.inc.length)}</b></td></tr></tfoot>` : `<tbody><tr><td><div class="empty">Nenhuma inconsistência entre SGI e Checklist no filtro. ✓</div></td></tr></tbody>`;
+  const CONC = { total: ['Total', 's-ok'], parcial: ['Parcial', 's-avenc'], nenhum: ['Nenhum item', 's-venc'], semChave: ['Sem TERCEIROS', 's-gap'] };
+  tabela($('#coTk'), 'concTk', [
+    { k: 'id', t: 'Nº SGI', v: s => s.id, nw: 1 }, { k: 'terc', t: 'TERCEIROS', v: s => s.terc || '(vazio)', h: s => s.tercs.length ? s.tercs.map((c, i) => `<span class="badge ${COD_ST[s.codSt[i]][1]}" title="${esc(COD_ST[s.codSt[i]][0])}">${esc(c)}</span>`).join(' ') : '(vazio)' },
+    { k: 'nItens', t: 'Itens', v: s => s.tercs.length, num: 1 }, { k: 'nConc', t: 'Conciliados', v: s => s.nConc, num: 1 },
+    { k: 'conc', t: 'Conciliação', v: s => CONC[s.conc][0], sv: s => ['nenhum', 'semChave', 'parcial', 'total'].indexOf(s.conc), h: s => badge(CONC[s.conc][0], CONC[s.conc][1]) },
+    { k: 'unidade', t: 'Unidade', v: s => s.unidade }, { k: 'resp', t: 'Responsável', v: s => s.resp },
+    { k: 'dtAb', t: 'Abertura', v: s => s.dtAb, txt: s => fmtD(s.dtAb), h: s => fmtD(s.dtAb), x: s => fmtD(s.dtAb), nw: 1 }, { k: 'sit', t: 'Situação', v: s => SIT[s.sit].nome, h: sitBadge }
+  ], sgi, { titulo: 'Conciliação por chamado', sort: 'conc', dir: 1 });
+  tabela($('#coCod'), 'concCod', [
+    { k: 'id', t: 'Nº SGI', v: c => c.s.id, nw: 1 }, { k: 'cod', t: 'Código do item', v: c => c.cod, nw: 1 },
+    { k: 'st', t: 'Resultado', v: c => COD_ST[c.st][0], sv: c => ['inexistente', 'naoNc', 'outraAud', 'semAud', 'conciliado'].indexOf(c.st), h: c => badge(COD_ST[c.st][0], COD_ST[c.st][1]) },
+    { k: 'item', t: 'Item (Checklist)', v: c => c.ck ? c.ck.item : '' }, { k: 'zona', t: 'Processo', v: c => c.ck ? c.ck.zona : '' },
+    { k: 'unidade', t: 'Unidade do chamado', v: c => c.s.unidade }, { k: 'n', t: 'Itens no chamado', v: c => c.s.tercs.length, num: 1 }, { k: 'sit', t: 'Situação', v: c => SIT[c.s.sit].nome, h: c => sitBadge(c.s) }
+  ], C.codigos, { titulo: 'Itens dos chamados SGI', sort: 'st', dir: 1 });
   tabela($('#coGap'), 'gap', [
     { k: 'aval', t: 'Avaliação', v: r => r.aval, nw: 1 }, { k: 'dtini', t: 'Data', v: r => r.dtini, txt: r => fmtD(r.dtini), h: r => fmtD(r.dtini), x: r => fmtD(r.dtini), nw: 1 },
     { k: 'unidade', t: 'Unidade', v: r => r.unidade }, { k: 'uf', t: 'UF', v: r => r.uf, nw: 1 }, { k: 'zona', t: 'Processo', v: r => r.zona },
@@ -2595,6 +2753,8 @@ const MEMO = {
   heat: { t: 'Mapa de calor', f: 'Linhas: unidade, região, UF ou tipo. Colunas: os 12 processos com mais achados', r: 'Quantidade: cor relativa ao maior valor do mapa. % NC: faixas do Painel de Auditoria. Sem tratativa concluída: achados sem registro, em tratativa ou em atraso. Clique em uma célula para filtrar a linha e o processo.' },
   reprog: { t: 'Prazos reprogramados', f: 'Prazo vigente posterior ao prazo original', r: 'Disponível somente quando a extração do SGI traz a coluna “Prazo original”. Recomenda-se incluí-la na consulta ODBC para medir a disciplina dos prazos.' },
   qualidade: { t: 'Qualidade dos dados do SGI', f: '1 − registros com ao menos uma pendência ÷ total de registros', r: 'Regras: responsável, prazo, datas de abertura e conclusão, coerência entre datas e status, duplicidade e status reconhecido. As correções devem ser feitas no SGI; o painel não altera a origem.' },
+  conciliacao: { t: 'Conciliação SGI × Checklist por item', f: 'Índice de conciliação = (achados com chamado + códigos SGI conciliados) ÷ (total de achados + total de códigos informados em TERCEIROS) × 100', r: 'Um chamado pode contemplar vários itens: o campo TERCEIROS é separado por ; , | / ou espaço e cada código é conciliado individualmente com o Código do item do Checklist. Por isso a comparação entre quantidade de achados e de chamados não basta. Item conciliado: achado com ao menos um chamado. % cobertura dos planos de ação: achados com chamado ativo (não cancelado) ÷ achados. Achados sem tratativa: sem chamado ou apenas com chamados cancelados. Chamado totalmente conciliado: todos os códigos ligados a achados; parcial: parte deles; nenhum: nenhum código ligado. O índice mede as duas direções (achado sem chamado e chamado sem achado) e usa as faixas Adequado ≥ 85, Atenção 70 a 85, Alto risco 50 a 70, Crítico < 50.' },
+  inconsist: { t: 'Mapa de inconsistências', f: 'Ocorrências por unidade e tipo de inconsistência', r: 'Achado sem chamado; achado só com chamado cancelado; achado em mais de um chamado ativo (possível duplicidade); código SGI inexistente (nem no Checklist nem no cadastro de itens); código de item que não está “Não conforme”; código “Não conforme” em outra auditoria que não a vinculada ao chamado; código existente no cadastro sem auditoria carregada; vínculo ambíguo (código repetido em várias auditorias sem Unidade/Código da avaliação no SGI); chamado sem TERCEIROS. A unidade de um código é a do Checklist quando o código existe; caso contrário, a do chamado.' },
   itemRank: { t: 'Achados por item (ranking de unidades)', f: '% NC do item na unidade = avaliações “Não conforme” do item ÷ avaliações Conforme + Não conforme do item na unidade', r: 'O item é identificado pelo Código do item (do modelo do checklist, igual em todas as unidades que usam o modelo). Ranking: mais ocorrências de NC primeiro; empate pelo % de NC e pela auditoria mais recente. A média do item é o % de NC do item considerando todas as unidades do filtro. Não aplicável, não avaliado e informativo ficam fora.' },
   itemTraj: { t: 'Trajetória e tendência por unidade', f: 'Sequência dos resultados do item em cada auditoria da unidade, da mais antiga para a mais recente', r: 'Melhorou: última Conforme e anterior Não conforme. Piorou: última Não conforme e anterior Conforme. Persiste: as duas últimas Não conforme. Estável: as duas últimas Conforme. Unidade reincidente: NC em 2 ou mais auditorias.' },
   pareto: { t: 'Pareto dos itens', f: '% acumulado = soma dos achados dos itens até a posição ÷ total de achados do filtro', r: 'Mostra os 15 itens com mais não conformidades. Pela regra de Pareto, poucos itens costumam concentrar a maior parte dos achados: são os candidatos a ações corretivas estruturais (procedimento, treinamento, investimento) em vez de ações unidade a unidade.' },
@@ -2745,6 +2905,8 @@ window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.
   $('#fVer').textContent = APP.versao;
   window.renderUser();
   distribuirFontes();
+  (CFG.ui.botoesDadosOcultos || []).forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
+  (CFG.ui.abasOcultas || []).forEach(n => { const t = document.querySelector(`#tabs .tab[data-go="${n}"]`); if (t) t.remove(); });
   const ok = await restaurarCache();
   const ckv = await carregarChecklistView('Abertura do painel');
   await carregarTicketsView('Abertura do painel');
