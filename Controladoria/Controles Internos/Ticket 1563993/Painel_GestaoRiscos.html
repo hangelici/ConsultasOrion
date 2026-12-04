@@ -2,6 +2,8 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
+     v1.0.9 (04/12/2026): planos de ação (SGI) passam a vir dos tickets da view os_ft_ticket_riscos_compliance com o campo
+     "terceiro" preenchido (ID_ITEM do Checklist); o arquivo do SGI deixa de ser necessário quando a view está ativa.
      v1.0.8 (02/12/2026): sem a tela inicial de escolha de módulo: o painel abre direto na Análise de risco (Visão Executiva).
      Resultados das auditorias (Checklist) passam a vir da view dw_os.vw_checklist, entregue pela
      plataforma via Thymeleaf (bloco "gr-fontes"), no lugar da Base_CheckList.xlsx. As consultas recebidas são
@@ -920,7 +922,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.0.8', data: '02/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.0.9', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -1481,6 +1483,7 @@ async function processarArquivos(lista, origem) {
     res.push({ tipo, prep, meta: { tipo, headers: info.headers.filter(Boolean), nome: f.nome, tamanho: f.tamanho, modificado: f.modificado || null, hash, aba: info.sheet, abas: info.abas, linhasLidas: info.linhas.length, linhas: prep.rows.length, rejeitadas: prep.rej, mapa, faltaRec, origem, em: Date.now(), por: nomeUsuario() } });
   }
   if (FONTE_CK) { const ign = res.filter(r => r.tipo === 'checklist'); if (ign.length) { for (const r of ign) await logAdd({ acao: 'Inclusão', operacao: `Carga de base (${origem})`, base: COLS.checklist.titulo, arquivo: r.meta.nome, sha256Arquivo: r.meta.hash, status: 'Cancelado', obs: 'Resultados do Checklist vêm da view ' + CFG.checklistView.fonte + '; arquivo desconsiderado.' }); toast('Os resultados do Checklist vêm da view da plataforma; ' + ign.map(r => r.meta.nome).join(', ') + ' foi desconsiderado.'); res.splice(0, res.length, ...res.filter(r => r.tipo !== 'checklist')); } }
+  if (FONTE_SGI) { const ign = res.filter(r => r.tipo === 'sgi'); if (ign.length) { for (const r of ign) await logAdd({ acao: 'Inclusão', operacao: `Carga de base (${origem})`, base: COLS.sgi.titulo, arquivo: r.meta.nome, sha256Arquivo: r.meta.hash, status: 'Cancelado', obs: 'Planos de ação vêm dos tickets da view ' + CFG.tickets.fonte + '; arquivo desconsiderado.' }); toast('Os planos de ação vêm dos tickets da plataforma; ' + ign.map(r => r.meta.nome).join(', ') + ' foi desconsiderado.'); res.splice(0, res.length, ...res.filter(r => r.tipo !== 'sgi')); } }
   if (!res.length) return false;
   if (DEMO) { CK = []; SGI = []; CAT = []; BASES = { checklist: null, sgi: null, catalogo: null }; DEMO = false; }
   const ct = res.filter(r => r.tipo === 'catalogo'); if (ct.length) { const r = ct[ct.length - 1]; CAT = r.prep.rows; BASES.catalogo = r.meta; }
@@ -1666,6 +1669,7 @@ function renderBaseInfo() {
 function avisos() {
   const a = [];
   if (DEMO) a.push(['bad', 'Base de demonstração com dados fictícios. Não utilize para decisão. Carregue as bases oficiais em <b>Atualizar bases</b>.']);
+  if (!DEMO && FONTE_SGI && !SGI.length) a.push(['warn', 'Nenhum ticket da view de tickets tem o campo <b>terceiro</b> preenchido: não há planos de ação para vincular aos achados.']);
   if (!DEMO && BASES.checklist && !BASES.sgi) a.push(['warn', 'Base do SGI não carregada: os indicadores de tratativa, prazos e gestores ficam indisponíveis.']);
   if (!DEMO && BASES.sgi && !BASES.checklist) a.push(['warn', 'Resultados das auditorias (Base_CheckList.xlsx) não carregados: os registros do SGI não podem ser vinculados aos achados.']);
   if (!DEMO && BASES.catalogo && !BASES.checklist) a.push(['warn', 'Foi carregado apenas o cadastro de itens (CheckList HTML). Para os achados, carregue também a Base_CheckList.xlsx, que traz Código da avaliação e Resposta.']);
@@ -2213,6 +2217,27 @@ function distribuirFontes() {
   if (achados.tickets != null && window.OS_TICKETS_RISCOS == null) window.OS_TICKETS_RISCOS = achados.tickets;
 }
 
+/* ---------- SGI (planos de ação) a partir dos tickets ---------- */
+/* Planos de ação = tickets da view os_ft_ticket_riscos_compliance com o campo "terceiro" preenchido.
+   "terceiro" traz um ou mais ID_ITEM do Checklist (separados por vírgula, ponto e vírgula ou espaço).
+   O vínculo com os achados usa as mesmas regras do SGI em arquivo (relacionar): código do item, unidade
+   (campo servico2 do ticket) e a auditoria mais recente anterior à abertura do ticket. */
+let FONTE_SGI = null;
+function montarSgiDeTickets() {
+  if (!TKT_META || !TKT_META.ok) return false;
+  const comTerc = TKT.filter(s => s.terc);
+  const rows = comTerc.map(s => ({ id: s.id, terc: s.terc, titulo: s.titulo, status: s.statusTxt, resp: s.resp === '(sem responsável)' ? '' : s.resp,
+    unidade: s.servico2 === '(não informado)' ? '' : s.servico2, processo: '', dtAb: s.dtAb, prazo: s.prazo, dtConc: s.dtConc }));
+  const prep = prepSGI(rows, CFG.tickets.fonte);
+  // Status pela mesma regra da aba Tickets (Novo/Aguardando/Em atendimento/Parado/Resolvido/Fechado/Cancelado)
+  prep.rows.forEach((s, i) => { s.stN = comTerc[i].stN || s.stN; s.ticket = true; });
+  SGI = prep.rows;
+  BASES.sgi = { tipo: 'sgi', view: true, nome: 'Tickets com terceiro (os_ft_ticket_riscos_compliance)', origem: TKT_META.via, em: TKT_META.em, hash: TKT_META.hash,
+    linhasLidas: TKT.length, linhas: SGI.length, rejeitadas: prep.rej, faltaRec: [], mapa: { prazoOrig: null }, aba: 'os_ft_ticket_riscos_compliance', abas: 1, por: nomeUsuario() };
+  FONTE_SGI = BASES.sgi;
+  return true;
+}
+
 /* ---------- 14 · Gestão de Tickets (SGI) ---------- */
 /* Fonte desta aba: view dw_os.os_ft_ticket_riscos_compliance (MySQL, via DBLINK DBMYSQL_PUBLIC).
    O resultado da consulta chega pelo Thymeleaf (window.OS_TICKETS_RISCOS, bloco "gr-tickets-fonte") ou,
@@ -2555,7 +2580,7 @@ const MEMO = {
   cobertura: { t: 'Cobertura no SGI', f: 'Achados com ao menos um registro no SGI ÷ total de achados × 100', r: 'Relacionamento: SGI.TERCEIROS = Checklist.CÓDIGO DO ITEM. TERCEIROS com vários códigos (separados por ; , / ou espaço) vincula o registro a todos eles. Meta sugerida: 100% dos achados registrados em até 15 dias após a auditoria (validar com a gestão de Riscos).' },
   vinculo: { t: 'Situação do vínculo SGI × Checklist', f: 'Vinculado: o código existe e o item está “Não conforme”.', r: 'O Código do item pertence ao modelo do checklist e se repete em todas as auditorias que usam o mesmo modelo. Por isso o vínculo segue esta ordem: (1) Código da avaliação, se a extração do SGI trouxer essa coluna; (2) Unidade do SGI; (3) auditoria mais recente anterior à abertura do registro. Ambíguo: mesmo assim restou mais de uma auditoria possível. Código no cadastro, sem auditoria carregada: o código existe no CheckList HTML, mas a auditoria correspondente não está na Base_CheckList. Código não encontrado: TERCEIROS sem correspondência no Checklist. TERCEIROS vazio: registro sem chave. Item não NC: o código existe, mas o item não está como “Não conforme”.' },
   statusAchado: { t: 'Situação do achado', f: 'Calculada a partir dos registros do SGI vinculados ao achado', r: 'Sem registro no SGI: nenhum vínculo. Em atraso: algum plano vencido. Em tratativa: algum plano em aberto dentro do prazo. Tratado: todos os planos concluídos. Registro cancelado: todos os planos cancelados.' },
-  situacao: { t: 'Situação do plano de ação', f: 'Classificação de cada registro do SGI pelo status, prazo e data de conclusão', r: `Cancelado: status contém “cancel”. Concluído no prazo: concluído com data de conclusão ≤ prazo (ou sem prazo). Concluído com atraso: data de conclusão > prazo. Vencido: em aberto e prazo < data de referência. A vencer: em aberto e prazo em até ${CFG.aVencerDias} dias. No prazo: em aberto e prazo além de ${CFG.aVencerDias} dias. Sem prazo definido: em aberto e sem prazo. A data de referência é a data de abertura do painel.` },
+  situacao: { t: 'Situação do plano de ação', f: 'Planos de ação = tickets da view os_ft_ticket_riscos_compliance com o campo “terceiro” preenchido (ID_ITEM do Checklist, um ou vários separados por vírgula ou ponto e vírgula). Classificação pelo status, previsão de solução (prazo) e data de resolução (conclusão).', r: `Cancelado: status contém “cancel”. Concluído no prazo: concluído com data de conclusão ≤ prazo (ou sem prazo). Concluído com atraso: data de conclusão > prazo. Vencido: em aberto e prazo < data de referência. A vencer: em aberto e prazo em até ${CFG.aVencerDias} dias. No prazo: em aberto e prazo além de ${CFG.aVencerDias} dias. Sem prazo definido: em aberto e sem prazo. A data de referência é a data de abertura do painel.` },
   statusSgi: { t: 'Status do SGI (agrupamento)', f: 'Texto do status normalizado por palavras-chave', r: 'Cancelado: cancel, anulad, invalid, descart, improced. Concluído: conclu, encerrad, fechad, finaliz, eficaz, resolvid, implementad, baixad, atendid. Em validação: valida, verifica, eficácia, aprova, homolog. Em andamento: andamento, execu, trata, planej, análise. Aberto: abert, novo, pendent, aguard, registrad, criad. Demais textos: “Outro” (tratado como em aberto). Sem coluna de status, o registro é concluído quando há data de conclusão.' },
   pontualidade: { t: 'Concluídos no prazo', f: 'Concluídos no prazo ÷ (concluídos no prazo + concluídos com atraso) × 100', r: 'Registros cancelados e concluídos sem prazo no SGI não entram no cálculo: sem prazo não é possível afirmar pontualidade. Quando nenhum registro concluído tem prazo, o indicador fica “—”.' },
   lead: { t: 'Tempo médio de tratativa', f: 'Média de (data de conclusão − data de abertura), em dias corridos', r: 'Somente registros concluídos com as duas datas. A mediana reduz o efeito de casos extremos.' },
@@ -2722,8 +2747,9 @@ window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.
   distribuirFontes();
   const ok = await restaurarCache();
   const ckv = await carregarChecklistView('Abertura do painel');
-  if (ckv) relacionar();
   await carregarTicketsView('Abertura do painel');
+  const sgv = montarSgiDeTickets();
+  if (ckv || sgv) relacionar();
   renderFiltros(); renderBaseInfo(); renderHome();
   if (ckv) toast(`Checklist lido da view ${CFG.checklistView.fonte}: ${fmtN(uniq(CK.map(r => r.aval)).length)} avaliação(ões), ${fmtN(CK.length)} item(ns).`);
   else if (ok) toast(`Bases restauradas deste navegador (${fmtDH(Math.max(BASES.checklist?.em || 0, BASES.sgi?.em || 0))}). Use Atualizar bases para ler a versão mais recente.`);
