@@ -1,65 +1,65 @@
-CREATE OR REPLACE
-ALGORITHM = UNDEFINED VIEW `dw_os`.`vw_checklist` AS
-select
-    `cc`.`external_id` AS `id_checklist`,
-    `cc`.`name` AS `nome_checklist`,
-    `cc`.`subject` AS `assunto`,
-    `user`.`name` AS `autor`,
-    `setor`.`name` AS `setor`,
-    `unit`.`external_id` AS `id_unidade`,
-    `unit`.`name` AS `unidade`,
-    `categoria`.`external_id` AS `cod_area`,
-    `categoria`.`name` AS `area`,
-    `tipo_unit`.`name` AS `tipo_unidade`,
-    `cidade`.`name` AS `cidade`,
-    `estado`.`name` AS `uf`,
-    `cev`.`external_id` AS `cod_avaliacao`,
-    `cev`.`status` AS `status`,
-    convert_tz(`cev`.`started_at`, '+00:00', '-03:00') AS `started_at`,
-    convert_tz(`cev`.`concluded_at`, '+00:00', '-03:00') AS `concluded_at`,
-    convert_tz(`cev`.`approved_at`, '+00:00', '-03:00') AS `approved_at`,
-    convert_tz(`cev`.`last_synced_at`, '+00:00', '-03:00') AS `last_synced_at`,
-    convert_tz(`cev`.`schedule_start_date`, '+00:00', '-03:00') AS `schedule_start_date`,
-    convert_tz(`cev`.`schedule_end_date`, '+00:00', '-03:00') AS `schedule_end_date`,
-    `cev`.`final_comment` AS `final_comment`,
-    `cev`.`initial_latitude` AS `initial_latitude`,
-    `cev`.`initial_longitude` AS `initial_longitude`,
-    `cev`.`final_latitude` AS `final_latitude`,
-    `cev`.`final_longitude` AS `final_longitude`,
-    `itens`.`external_id` AS `id_item`,
-    `itens`.`name` AS `item`,
-    cast(coalesce(`resp`.`option_text`, `result`.`text`, `resp`.`option_value`, `result`.`number`,(case when (`result`.`evaluative` = 8) then 'Conforme' when (`result`.`evaluative` = 7) then 'Não Conforme' when (`result`.`evaluative` = 6) then 'Não Aplicável' end)) as char(4000) charset utf8mb4) AS `resposta`,
-    cast(`result`.`comment` as char(4000) charset utf8mb4) AS `comentario`,
-    `result`.`original_weight` AS `peso`,
-    `cev`.`score` AS `resultado`
-from
-    ((((((((((((`os_jobs`.`checklist_facil_registry_evaluations_evaluation` `cev`
-join `os_jobs`.`checklist_facil_registry_evaluations_evaluationdepartment` `cfree` on
-    ((`cfree`.`evaluation_id` = `cev`.`external_id`)))
-join `os_jobs`.`checklist_facil_registry_organization_department` `setor` on
-    ((`setor`.`external_id` = `cfree`.`department_id`)))
-join `os_jobs`.`checklist_facil_registry_checklists_checklist` `cc` on
-    ((`cc`.`external_id` = `cev`.`checklist_id`)))
-join `os_jobs`.`checklist_facil_registry_users_user` `user` on
-    ((`user`.`external_id` = `cev`.`user_id`)))
-join `os_jobs`.`checklist_facil_registry_organization_unit` `unit` on
-    ((`unit`.`external_id` = `cev`.`unit_id`)))
-join `os_jobs`.`checklist_facil_registry_organization_unittype` `tipo_unit` on
-    ((`tipo_unit`.`external_id` = `unit`.`unit_type_id`)))
-join `os_jobs`.`checklist_facil_registry_locations_city` `cidade` on
-    ((`cidade`.`external_id` = `unit`.`city_id`)))
-join `os_jobs`.`checklist_facil_registry_locations_state` `estado` on
-    ((`estado`.`external_id` = `cidade`.`state_id`)))
-left join `os_jobs`.`checklist_facil_registry_evaluations_result` `result` on
-    ((`result`.`evaluation_id` = `cev`.`external_id`)))
-left join `os_jobs`.`checklist_facil_registry_checklists_item` `itens` on
-    ((`itens`.`external_id` = `result`.`item_id`)))
-left join `os_jobs`.`checklist_facil_registry_checklists_category` `categoria` on
-    ((`categoria`.`external_id` = `itens`.`category_id`)))
-left join `os_jobs`.`checklist_facil_registry_evaluations_resultselectedoption` `resp` on
-    ((`resp`.`result_id` = `result`.`id`)))
-where
-    ((`setor`.`external_id` = 17757)
-        and (not((`cc`.`name` like '%Obra%')))
-            and (`cc`.`external_id` in (1012023, 1012051, 1009004))
-                and (`cev`.`deleted_reason` is null));
+CREATE OR REPLACE VIEW dw_os.vw_checklist AS
+SELECT
+    cc.external_id                                       AS id_checklist,
+    cc.name                                              AS nome_checklist,
+    CAST(cc.subject AS CHAR(4000))                       AS assunto,
+    usr.name                                             AS autor,
+    setor.name                                           AS setor,
+    unit.external_id                                     AS id_unidade,
+    unit.name                                            AS unidade,
+    categoria.external_id                                AS cod_area,
+    categoria.name                                       AS area,
+    tipo_unit.name                                       AS tipo_unidade,
+    cidade.name                                          AS cidade,
+    estado.name                                          AS uf,
+    cev.external_id                                      AS cod_avaliacao,
+    cev.status,
+    CONVERT_TZ(cev.started_at,     '+00:00', '-03:00')   AS started_at,
+    CONVERT_TZ(cev.concluded_at,   '+00:00', '-03:00')   AS concluded_at,
+    CONVERT_TZ(cev.approved_at,    '+00:00', '-03:00')   AS approved_at,
+    CONVERT_TZ(cev.last_synced_at, '+00:00', '-03:00')   AS last_synced_at,
+    cev.schedule_start_date,
+    cev.schedule_end_date,
+    CAST(cev.final_comment AS CHAR(4000))                AS final_comment,
+    cev.initial_latitude,
+    cev.initial_longitude,
+    cev.final_latitude,
+    cev.final_longitude,
+    itens.external_id                                    AS id_item,
+    itens.name                                           AS item,
+    CAST(resp.resposta AS CHAR(4000))                    AS resposta,
+    CAST(result.comment AS CHAR(4000))                   AS comentario,
+    result.original_weight                               AS peso,
+    cev.score                                            AS resultado
+FROM os_jobs.checklist_facil_registry_checklists_checklist cc
+-- avaliação e cadastros: todos opcionais (avaliação em andamento pode não ter todos)
+LEFT JOIN os_jobs.checklist_facil_registry_evaluations_evaluation cev
+       ON cev.checklist_id = cc.external_id
+LEFT JOIN os_jobs.checklist_facil_registry_evaluations_evaluationdepartment cfree
+       ON cfree.evaluation_id = cev.external_id
+LEFT JOIN os_jobs.checklist_facil_registry_organization_department setor
+       ON setor.external_id = cfree.department_id
+LEFT JOIN os_jobs.checklist_facil_registry_users_user usr
+       ON usr.external_id = cev.user_id
+LEFT JOIN os_jobs.checklist_facil_registry_organization_unit unit
+       ON unit.external_id = cev.unit_id
+LEFT JOIN os_jobs.checklist_facil_registry_organization_unittype tipo_unit
+       ON tipo_unit.external_id = unit.unit_type_id
+LEFT JOIN os_jobs.checklist_facil_registry_locations_city cidade
+       ON cidade.external_id = unit.city_id
+LEFT JOIN os_jobs.checklist_facil_registry_locations_state estado
+       ON estado.external_id = cidade.state_id
+-- resultados e itens: também opcionais (avaliação iniciada pode ainda não ter respostas)
+LEFT JOIN os_jobs.checklist_facil_registry_evaluations_result result
+       ON result.evaluation_id = cev.external_id
+LEFT JOIN os_jobs.checklist_facil_registry_checklists_item itens
+       ON itens.external_id = result.item_id
+LEFT JOIN os_jobs.checklist_facil_registry_checklists_category categoria
+       ON categoria.external_id = itens.category_id
+LEFT JOIN (
+    SELECT result_id, GROUP_CONCAT(option_text SEPARATOR ' | ') AS resposta
+      FROM os_jobs.checklist_facil_registry_evaluations_resultselectedoption
+     GROUP BY result_id
+) resp ON resp.result_id = result.id
+WHERE cc.external_id in (1012023, 1012051, 1009004)
+and cev.deleted_reason is null 
