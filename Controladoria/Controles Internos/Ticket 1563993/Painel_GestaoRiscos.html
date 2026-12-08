@@ -2,6 +2,11 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
+     v1.3.1 (08/12/2026): painel “Achados e evidências” movido para o final da aba Achados.
+     v1.3.0 (08/12/2026): aba Achados com “Achados e evidências”: dados da auditoria por achado, links das fotos (coluna Imagens,
+     endereço exato do Checklist Fácil), indicadores de qualidade da evidência, ficha do achado com galeria, chamados SGI e
+     “Copiar para o SGI” (texto com o TERCEIRO), e relatório de achados para impressão/PDF. Carga aceita o export nativo
+     do Checklist Fácil (avaliacoes-itens-por-linha) e prefere a base com respostas preenchidas. Escala Ok/Desvio (CDs) mapeada.
      v1.2.3 (07/12/2026): botões Carregar base (Excel) e Excluir dados de volta à barra Dados para simulação. O Excel com as
      abas “Checklist” e “Tickets” (mesmas colunas das views do MySQL) passa pelo MESMO processamento das views; os dados ficam
      só na memória da sessão (nada é gravado no navegador) e são identificados como SIMULAÇÃO em tela e nas exportações.
@@ -661,6 +666,51 @@ body.gr-nofilter #side .sb-filt{opacity:.35;pointer-events:none}
 /* v1.2.1: sem carga manual (dados pelo MySQL) */
 .pg-empty .mbtns{display:none!important}
 #tkTbl td .badge{font-size:10.5px;margin:1px 0}
+
+/* ===== v1.3.0 · Achados e evidências ===== */
+.btn.sm{padding:4px 10px;font-size:12px}
+#acEv .ev-cel{display:grid;grid-template-columns:repeat(3,auto);gap:2px 8px;align-items:center;min-width:170px}
+#acEv .ev-cel b{grid-column:1/-1;font-size:11.5px;white-space:nowrap}
+#acEv .ev-fb{white-space:nowrap}
+a.ev-ln{color:#B07A00;font-weight:700;font-size:11.5px;text-decoration:underline;white-space:nowrap}
+.ev-mais{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;font-size:11px;padding:0 7px;cursor:pointer}
+.ev-sem{color:#B3261E;font-size:12px;font-style:italic}
+#acEv td{vertical-align:top}
+#modal .box.ev-modal{max-width:1100px}
+.ev-ficha h3{margin:8px 0 6px;font-size:18px}.ev-ficha h4{margin:16px 0 8px;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.ev-tags{display:flex;gap:6px;flex-wrap:wrap}
+.ev-kv{background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.ev-com{margin-top:10px;background:#FFF9EB;border-left:4px solid var(--gold);border-radius:8px;padding:8px 12px;font-size:13px}.ev-com p{margin:4px 0 0}
+.ev-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ev-ph{margin:0;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px;font-size:11px}
+.ev-ph a{display:block;position:relative}
+.ev-ph img{width:100%;height:120px;object-fit:cover;border-radius:6px;display:block;background:#EADFC4}
+.ev-ph .ev-ko{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;background:#F3E6C4;color:#6B5E52;border-radius:6px;font-size:11px;padding:6px}
+.ev-ph.ko img{visibility:hidden}.ev-ph.ko .ev-ko{display:flex}
+.ev-ph figcaption{margin-top:4px;line-height:1.35;color:var(--muted)}.ev-ph figcaption a{color:#B07A00;font-weight:700}
+.ev-det{margin-top:12px;font-size:13px}.ev-det summary{cursor:pointer;font-weight:700}
+#relAchados{display:none}
+@media print{
+  html:has(body.gr-print-rel),body.gr-print-rel{height:auto!important;min-height:0!important;overflow:visible!important}
+  body.gr-print-rel #app,body.gr-print-rel #modal,body.gr-print-rel #toast,body.gr-print-rel #tooltip,body.gr-print-rel #sideTip{display:none!important}
+  body.gr-print-rel #relAchados{display:block!important;color:#280B04;font-size:10.5px}
+  #relAchados .rel-resumo{border:1px solid #E8D9BB;background:#FFF9EB;border-radius:6px;padding:6px 10px;margin-bottom:8px}
+  #relAchados .rel-aval{break-before:page}#relAchados .rel-aval:first-of-type{break-before:auto}
+  #relAchados .rel-cab{display:flex;justify-content:space-between;gap:12px;border-bottom:3px solid #FFC20E;padding-bottom:6px;margin-bottom:8px}
+  #relAchados .rel-cab h2{margin:0;font-size:16px}#relAchados .rel-cab p{margin:2px 0 0}
+  #relAchados .rel-cab dl{display:grid;grid-template-columns:auto auto;gap:1px 10px;margin:0;font-size:10px}#relAchados .rel-cab dt{color:#6B5E52}#relAchados .rel-cab dd{margin:0;font-weight:700}
+  #relAchados .rel-ach{border:1px solid #E8D9BB;border-left:4px solid #B3261E;border-radius:6px;padding:6px 8px;margin:0 0 7px;break-inside:auto}
+  #relAchados .rel-ach header{break-inside:avoid;break-after:avoid}#relAchados .rel-fotos,#relAchados .rel-sgi{break-inside:avoid}#relAchados .rel-com{orphans:3;widows:3}
+  #relAchados .rel-ach header{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:start}
+  #relAchados .rel-n{width:20px;height:20px;border-radius:50%;background:#280B04;color:#FFC20E;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:10px}
+  #relAchados .rel-ach header small{display:block;color:#6B5E52;font-size:9.5px}
+  #relAchados .rel-com{margin:5px 0;white-space:normal}#relAchados .rel-sgi,#relAchados .rel-links{margin:3px 0;font-size:9.5px}
+  #relAchados .rel-links a{color:#280B04}
+  #relAchados .rel-fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:5px 0}
+  #relAchados .rel-fotos figure{margin:0}#relAchados .rel-fotos img{width:100%;height:110px;object-fit:cover;border-radius:4px;border:1px solid #E8D9BB}
+  #relAchados .rel-fotos figure.ko{display:none}#relAchados .rel-fotos figcaption{font-size:8.5px;color:#6B5E52}
+  #relAchados .rel-fin{border-top:1px dashed #E8D9BB;margin-top:6px;padding-top:6px;font-size:9.5px}
+}
 </style>
 </head>
 <body>
@@ -796,6 +846,13 @@ body.gr-nofilter #side .sb-filt{opacity:.35;pointer-events:none}
           <div class="seg" id="hmMode" role="group" aria-label="Medida"><button aria-pressed="true" data-v="qtd">Quantidade</button><button aria-pressed="false" data-v="pct">% NC</button><button aria-pressed="false" data-v="aberto">Sem tratativa concluída</button></div>
           <button class="ibtn" data-memo="heat" aria-label="Memorial">i</button></div></div>
         <div class="hm-scroll"><table class="hm" id="heat"></table></div><div class="scale" id="hmScale"></div>
+      </div>
+      <div class="panel" id="acEvPanel">
+        <div class="ph"><div><h2>Achados e evidências</h2><p>Cada não conformidade com os dados da auditoria, as fotos e a tratativa no SGI. Clique em <b>Ficha</b> para ver a galeria e copiar o texto do chamado.</p></div>
+          <div class="ph-act"><div class="seg" id="evFil" role="group" aria-label="Evidência"><button aria-pressed="true" data-v="">Todos</button><button aria-pressed="false" data-v="com">Com foto</button><button aria-pressed="false" data-v="sem">Sem foto</button><button aria-pressed="false" data-v="semsgi">Sem chamado</button></div>
+          <button class="btn" id="btnRelAch" data-exp="1">🖨 Relatório de achados</button><button class="ibtn" data-memo="evidencias" aria-label="Memorial">i</button></div></div>
+        <div class="grid g6" id="evKpi" style="margin-bottom:12px"></div>
+        <div id="acEv"></div>
       </div>
     </section>
 
@@ -945,6 +1002,7 @@ body.gr-nofilter #side .sb-filt{opacity:.35;pointer-events:none}
   <div class="pb-r"><b>🔒 CONFIDENCIAL</b><span>USO INTERNO OURO SAFRA</span><span id="osPdfIssuer">Emitido por: Usuário não identificado</span><span id="osPdfMail"></span><span id="osPdfDate"></span></div>
 </div>
 
+<section id="relAchados" aria-hidden="true"></section>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 <div id="toast" role="status"></div>
 <div id="tooltip" role="tooltip"></div>
@@ -989,7 +1047,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.2.3', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.3.1', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -1025,8 +1083,8 @@ const RISK = [
   { max: 101, nome: 'Crítico', bg: '#B3261E', fg: '#fff' }
 ];
 const CLS = {
-  C: { nome: 'Conforme', hex: '#4F7A28', lista: ['CONFORME', 'SEM DESVIO APARENTE', 'TODAS OK', 'SIM'] },
-  NC: { nome: 'Não conforme', hex: '#B3261E', lista: ['NAO CONFORME', 'DESVIO OBSERVADO'] },
+  C: { nome: 'Conforme', hex: '#4F7A28', lista: ['CONFORME', 'SEM DESVIO APARENTE', 'TODAS OK', 'SIM', 'OK'] }, // OK: escala Ok/Desvio dos CDs (validar com a Auditoria)
+  NC: { nome: 'Não conforme', hex: '#B3261E', lista: ['NAO CONFORME', 'DESVIO OBSERVADO', 'DESVIO'] }, // DESVIO: escala Ok/Desvio dos CDs
   NA: { nome: 'Não aplicável', hex: '#C9B98F', lista: ['NAO APLICAVEL'] },
   NV: { nome: 'Não avaliado', hex: '#8A8A8A', lista: ['NAO TESTADO', 'NAO CONSEGUI AVALIAR', 'NAO CONSEGUI CONFIRMAR', '(EM BRANCO)', ''] },
   INF: { nome: 'Informativo', hex: '#E9D9A6', lista: [] }
@@ -1085,11 +1143,15 @@ const COLS = {
       item: ['ITEM', 'PERGUNTA', 'DESCRICAO DO ITEM'],
       resp: ['RESPOSTA', 'RESPOSTA DO ITEM', 'RESPOSTAS', 'CLASSIFICACAO', 'AVALIACAO DO ITEM'],
       peso: ['PESO'],
+      img: ['IMAGENS', 'IMAGEM', 'EVIDENCIAS'],
+      comentFinal: ['COMENTARIOS FINAIS'],
+      dtAprov: ['DATA DE APROVACAO'],
+      resultado: ['RESULTADO'],
       dtini: ['DATA INICIAL', 'DATA INICIO', 'DATA DE INICIO', 'DATA DA AVALIACAO', 'INICIO', 'STARTED AT'],
       dtfim: ['DATA FINAL', 'DATA FIM', 'CONCLUDED AT'],
       coment: ['COMENTARIO DO ITEM', 'COMENTARIO', 'OBSERVACAO']
     },
-    rotulos: { aval: 'Código da avaliação', status: 'Status da avaliação', tipo: 'Tipo de unidade', unidade: 'Unidade', cidade: 'Cidade', estado: 'Estado (UF)', checklist: 'Nome do checklist', autor: 'Autor / auditor', area: 'Área (processo | segmento)', codArea: 'Código da área', codItem: 'Código do item (chave)', item: 'Item', resp: 'Resposta', peso: 'Peso', dtini: 'Data inicial', dtfim: 'Data final', coment: 'Comentário do item' }
+    rotulos: { img: 'Imagens (evidências)', comentFinal: 'Comentários finais', dtAprov: 'Data de aprovação', resultado: 'Resultado da avaliação', aval: 'Código da avaliação', status: 'Status da avaliação', tipo: 'Tipo de unidade', unidade: 'Unidade', cidade: 'Cidade', estado: 'Estado (UF)', checklist: 'Nome do checklist', autor: 'Autor / auditor', area: 'Área (processo | segmento)', codArea: 'Código da área', codItem: 'Código do item (chave)', item: 'Item', resp: 'Resposta', peso: 'Peso', dtini: 'Data inicial', dtfim: 'Data final', coment: 'Comentário do item' }
   },
   catalogo: {
     titulo: 'Cadastro de itens do Checklist (CheckList HTML .xlsx)',
@@ -1264,6 +1326,14 @@ function aplicarMapa(info, mapa) {
 }
 
 /* Normalização: Checklist */
+// Links das evidências exatamente como vêm da coluna Imagens do Checklist Fácil (separados por espaço/quebra de linha).
+// Não reescrever a URL: a codificação %252F é a original da plataforma e alterá-la gera erro 404.
+function fotosDe(v) {
+  if (v == null || v === '') return [];
+  const arr = Array.isArray(v) ? v : String(v).split(/[\s|]+/);
+  return uniq(arr.map(u => String(u).trim()).filter(u => /^https?:\/\//i.test(u)));
+}
+const urlAvaliacao = a => `https://app.checklistfacil.com.br/evaluations/${String(a || '').replace(/\D+/g, '')}`;
 function prepCK(rows, fonte) {
   const out = []; let rej = 0;
   rows.forEach(o => {
@@ -1275,7 +1345,9 @@ function prepCK(rows, fonte) {
       cidade: txt(o.cidade), uf: uf || '(n/i)', regiao: REGIAO[uf] || '(não informada)', checklist: txt(o.checklist), autor: txt(o.autor),
       zona: (p >= 0 ? area.slice(0, p) : area).trim() || '(sem processo)', seg: (p >= 0 ? area.slice(p + 1) : '').trim(),
       codArea: codigo(o.codArea), codItem: codigo(o.codItem), item: txt(o.item), resp: txt(o.resp), peso: o.peso == null ? null : Number(o.peso),
-      dtini: toDate(o.dtini), dtfim: toDate(o.dtfim), coment: txt(o.coment), src: fonte
+      dtini: toDate(o.dtini), dtfim: toDate(o.dtfim), coment: txt(o.coment), src: fonte,
+      img: fotosDe(o.img), codUnidade: codigo(o.codUnidade), dtAprov: toDate(o.dtAprov), resultado: o.resultado == null || o.resultado === '' ? null : (Number(String(o.resultado).replace(',', '.')) || null),
+      comentFinal: txt(o.comentFinal), comentResp: txt(o.comentResp), agendamento: txt(o.agendamento)
     };
     r.dtini = r.dtini ?? r.dtfim; r.cls = clsDe(r.resp); r.ukey = norm(r.unidade).replace(/\s+/g, ' '); r.ikey = norm(r.item).replace(/\s+/g, ' ');
     out.push(r);
@@ -1682,7 +1754,7 @@ function corrigirArea(ws) {
   if (r1 >= 0) ws['!ref'] = XLSX.utils.encode_range({ s: { r: r0, c: c0 }, e: { r: r1, c: c1 } });
 }
 let SIMUL = null, FONTES_SERVIDOR = null; // dados entregues pelo banco, guardados antes da 1ª simulação
-const sigCk = ks => ks.includes('CODAVALIACAO') || (ks.includes('IDITEM') && ks.includes('RESPOSTA'));
+const sigCk = ks => ks.includes('CODAVALIACAO') || ks.includes('CODIGODAAVALIACAO') || ((ks.includes('IDITEM') || ks.includes('CODIGODOITEM')) && ks.includes('RESPOSTA'));
 const sigTk = ks => ks.includes('TICKET');
 async function carregarSimulacao(lista) {
   const achou = { ck: null, tk: null }, arqs = [];
@@ -1692,7 +1764,11 @@ async function carregarSimulacao(lista) {
       const ws = wb.Sheets[nm]; corrigirArea(ws);
       const rows = XLSX.utils.sheet_to_json(ws, { defval: null, raw: true }); if (!rows.length) continue;
       const ks = Object.keys(rows[0]).map(k => norm(k).replace(/[^A-Z0-9]/g, ''));
-      if (!achou.ck && sigCk(ks)) achou.ck = { rows, aba: nm, arq: f.nome }; else if (!achou.tk && sigTk(ks)) achou.tk = { rows, aba: nm, arq: f.nome };
+      if (sigCk(ks)) { // mais de uma base de Checklist: prevalece a que tem mais respostas preenchidas (o ORION ainda perde as respostas avaliativas)
+        const kr = Object.keys(rows[0]).find(k => norm(k).replace(/[^A-Z0-9]/g, '') === 'RESPOSTA'), ki = Object.keys(rows[0]).find(k => norm(k).replace(/[^A-Z0-9]/g, '') === 'IMAGENS');
+        const nota = (kr ? rows.filter(r => r[kr] != null && String(r[kr]).trim() !== '').length / rows.length : 0) + (ki ? .01 : 0);
+        if (!achou.ck || nota > achou.ck.nota) achou.ck = { rows, aba: nm, arq: f.nome, nota };
+      } else if (!achou.tk && sigTk(ks)) achou.tk = { rows, aba: nm, arq: f.nome };
     }
     arqs.push({ nome: f.nome, tamanho: f.tamanho, hash: await sha256(f.buf) });
   }
@@ -1952,18 +2028,18 @@ document.addEventListener('click', e => {
   const x = e.target.closest('[data-texp]'); if (x) { const [id, fmt] = x.dataset.texp.split(':'); exportar(id, fmt); return; }
   const p = e.target.closest('[data-tprint]'); if (p) { imprimir(TITULOS[PAGE] + ' · ' + (TBL[p.dataset.tprint].opt.titulo || '')); return; }
 });
-function linhasExport(id) { const st = TBL[id]; return st.data.map(r => { const o = {}; st.cols.forEach(c => { const v = c.x ? c.x(r) : (c.txt ? c.txt(r) : c.v(r)); o[c.t] = v == null ? '' : v; }); return o; }); }
+function linhasExport(id) { const st = TBL[id]; return st.data.map(r => { const o = {}; st.cols.filter(c => !c.noexp).forEach(c => { const v = c.x ? c.x(r) : (c.txt ? c.txt(r) : c.v(r)); o[c.t] = v == null ? '' : v; }); return o; }); }
 function exportar(id, fmt) {
   const st = TBL[id]; const titulo = st.opt.titulo || id; const rows = linhasExport(id);
   const stamp = new Date(); const nomeArq = `GestaoRiscos_${titulo.replace(/[^\w]+/g, '_')}_${stamp.getFullYear()}${pad(stamp.getMonth() + 1)}${pad(stamp.getDate())}_${pad(stamp.getHours())}${pad(stamp.getMinutes())}`;
   try {
     if (fmt === 'csv') {
-      const cols = st.cols.map(c => c.t); const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const cols = st.cols.filter(c => !c.noexp).map(c => c.t); const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csv = '\ufeff' + [`${q('CONFIDENCIAL - USO INTERNO OURO SAFRA')}`, `${q('Emitido por: ' + nomeUsuario() + ' em ' + stamp.toLocaleString('pt-BR'))}`, `${q('Filtros: ' + filtrosTexto())}`, DEMO ? q('DADOS FICTÍCIOS DE DEMONSTRAÇÃO') : '', '', cols.map(q).join(';'), ...rows.map(r => cols.map(c => q(r[c])).join(';'))].join('\r\n');
       baixar(new Blob([csv], { type: 'text/csv;charset=utf-8' }), nomeArq + '.csv');
     } else {
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = st.cols.map(c => ({ wch: Math.min(60, Math.max(10, c.t.length + 2, ...rows.slice(0, 200).map(r => String(r[c.t] ?? '').length * .9))) }));
+      const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = st.cols.filter(c => !c.noexp).map(c => ({ wch: Math.min(60, Math.max(10, c.t.length + 2, ...rows.slice(0, 200).map(r => String(r[c.t] ?? '').length * .9))) }));
       XLSX.utils.book_append_sheet(wb, ws, titulo.slice(0, 31).replace(/[\\\/?*\[\]:]/g, ' '));
       const meta = XLSX.utils.aoa_to_sheet([['CONFIDENCIAL - USO INTERNO OURO SAFRA'], ['Painel', APP.nome + ' v' + APP.versao], ['Relatório', titulo], ['Emitido por', nomeUsuario()], ['Emitido em', stamp.toLocaleString('pt-BR')], ['Filtros', filtrosTexto()], ['Base Checklist', BASES.checklist ? `${BASES.checklist.nome} (SHA-256 ${BASES.checklist.hash})` : '-'], ['Base SGI', BASES.sgi ? `${BASES.sgi.nome} (SHA-256 ${BASES.sgi.hash})` : '-'], ['Demonstração', DEMO ? 'SIM - DADOS FICTÍCIOS' : 'Não'], ['Simulação (Excel)', SIMUL ? 'SIM - ' + SIMUL.arqs.map(a => a.nome).join(', ') : 'Não'], ['Registros', rows.length]]);
       meta['!cols'] = [{ wch: 18 }, { wch: 110 }];
@@ -2091,6 +2167,7 @@ function pExec(X) {
 /* ---------- 2 · Achados ---------- */
 let HM = { row: 'unidade', mode: 'qtd' };
 function pAchados(X) {
+  pEvidencias(X);
   const { ck, nc } = X;
   const gap = nc.filter(r => !r.sgis.length).length;
   $('#acMinis').innerHTML = mini('Achados (não conformes)', fmtN(nc.length)) + mini('Unidades com achados', fmtN(uniq(nc.map(r => r.ukey)).length)) + mini('% NC sobre itens avaliados', fmtP(pct(X.NCc, X.C + X.NCc))) + mini('Achados sem registro no SGI', fmtN(gap), 'Itens “Não conforme” sem registro correspondente no SGI (TERCEIROS).');
@@ -2215,6 +2292,131 @@ function pPrazos(X) {
   tabela($('#pzProx'), 'proximos', cp, ab.filter(s => s.sit === 'avenc'), { titulo: 'Planos a vencer', sort: 'dpv', dir: 1 });
 }
 
+
+/* =================== ACHADOS E EVIDÊNCIAS (v1.3.0) =================== */
+// Uma linha por não conformidade: dados da auditoria, fotos (links exatos do Checklist Fácil) e tratativa no SGI.
+let EV = { fil: '' }; const FICHA = new Map();
+const chaveAch = r => `${r.aval}¦${r.codItem || r.ikey}`;
+function ticketsDoAchado(r) { return r.sgis || []; }
+function evLinks(r, max = 6) {
+  if (!r.img || !r.img.length) return '<span class="ev-sem">Sem foto</span>';
+  const ls = r.img.slice(0, max).map((u, i) => `<a class="ev-ln" href="${esc(u)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" title="Abrir imagem original (Checklist Fácil)">Foto ${i + 1}</a>`).join('');
+  return ls + (r.img.length > max ? `<button class="ev-mais" data-ficha="${esc(chaveAch(r))}">+${r.img.length - max}</button>` : '');
+}
+function pEvidencias(X) {
+  const base = X.nc; FICHA.clear(); base.forEach(r => FICHA.set(chaveAch(r), r));
+  const comF = base.filter(r => r.img && r.img.length), semC = base.filter(r => !r.coment), comSgi = base.filter(r => (r.sgis || []).length);
+  $('#evKpi').innerHTML = [
+    kpi({ t: 'Achados', v: fmtN(base.length), cls: 'k-red', share: fmtN(uniq(base.map(r => r.aval)).length), shareLbl: 'avaliações', foot: [['Unidades', fmtN(uniq(base.map(r => r.ukey)).length)]], memo: 'evidencias' }),
+    kpi({ t: 'Com evidência fotográfica', v: fmtP(pct(comF.length, base.length), 0), cls: (pct(comF.length, base.length) ?? 0) >= 90 ? 'k-green' : (pct(comF.length, base.length) ?? 0) >= 70 ? 'k-amber' : 'k-red', share: fmtN(comF.length), shareLbl: 'achados', foot: [['Meta sugerida', '100%']], memo: 'evidencias' }),
+    kpi({ t: 'Achados sem foto', v: fmtN(base.length - comF.length), cls: base.length - comF.length ? 'k-red' : 'k-green', share: fmtN(uniq(base.filter(r => !(r.img || []).length).map(r => r.aval)).length), shareLbl: 'avaliações', foot: [['Clique em “Sem foto”', '']], memo: 'evidencias' }),
+    kpi({ t: 'Achados sem comentário', v: fmtN(semC.length), cls: semC.length ? 'k-amber' : 'k-green', share: fmtP(pct(semC.length, base.length), 0), shareLbl: 'dos achados', foot: [['Descrição obrigatória', '']], memo: 'evidencias' }),
+    kpi({ t: 'Fotos vinculadas', v: fmtN(sum(base.map(r => (r.img || []).length))), cls: 'k-teal', share: fmtD1(comF.length ? sum(comF.map(r => r.img.length)) / comF.length : null), shareLbl: 'por achado', foot: [['Máximo em um achado', fmtN(Math.max(0, ...base.map(r => (r.img || []).length)))]], memo: 'evidencias' }),
+    kpi({ t: 'Com chamado no SGI', v: fmtP(pct(comSgi.length, base.length), 0), cls: (pct(comSgi.length, base.length) ?? 0) >= 95 ? 'k-green' : 'k-red', share: fmtN(base.length - comSgi.length), shareLbl: 'sem chamado', foot: [['Use “Copiar para o SGI”', '']], memo: 'cobertura' })
+  ].join('');
+  $$('#evFil button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === EV.fil)));
+  const rows = base.filter(r => EV.fil === 'com' ? (r.img || []).length : EV.fil === 'sem' ? !(r.img || []).length : EV.fil === 'semsgi' ? !(r.sgis || []).length : true);
+  tabela($('#acEv'), 'acEv', [
+    { k: 'ficha', t: '', v: () => '', noexp: 1, h: r => `<button class="btn alt sm ev-fb" data-ficha="${esc(chaveAch(r))}" title="Abrir ficha do achado">📄 Ficha</button>` },
+    { k: 'fotos', t: 'Evidências', v: r => (r.img || []).length, sv: r => (r.img || []).length, h: r => `<div class="ev-cel"><b>${fmtN((r.img || []).length)} foto(s)</b>${evLinks(r)}</div>`, x: r => (r.img || []).join(' ') },
+    { k: 'aval', t: 'Avaliação', v: r => r.aval, nw: 1, h: r => `<a href="${esc(urlAvaliacao(r.aval))}" target="_blank" rel="noopener noreferrer" title="Abrir avaliação no Checklist Fácil">${esc(r.aval)}</a>`, x: r => r.aval },
+    { k: 'dtini', t: 'Data', v: r => r.dtini, txt: r => fmtD(r.dtini), h: r => fmtD(r.dtini), x: r => fmtD(r.dtini), nw: 1 },
+    { k: 'unidade', t: 'Unidade', v: r => r.unidade },
+    { k: 'codArea', t: 'Cód. área', v: r => r.codArea, nw: 1 },
+    { k: 'zona', t: 'Área', v: r => r.zona },
+    { k: 'seg', t: 'Segmento', v: r => r.seg },
+    { k: 'codItem', t: 'Cód. item (TERCEIRO)', v: r => r.codItem, nw: 1 },
+    { k: 'item', t: 'Item', v: r => r.item },
+    { k: 'resp', t: 'Resposta', v: r => r.resp },
+    { k: 'coment', t: 'Comentário do auditor', v: r => r.coment, h: r => r.coment ? esc(r.coment.length > 240 ? r.coment.slice(0, 240) + '…' : r.coment) : '<span class="ev-sem">Sem comentário</span>' },
+    { k: 'stach', t: 'Situação', v: r => ST_ACH[r.stach] ? ST_ACH[r.stach].nome : '', h: r => achBadge(r) },
+    { k: 'sgi', t: 'Chamado SGI', v: r => (r.sgis || []).map(s => s.id).join(', '), h: r => (r.sgis || []).length ? r.sgis.map(s => `<span title="${esc(SIT[s.sit].nome)}">${esc(s.id)}</span>`).join('<br>') : '—' },
+    { k: 'reinc', t: 'Reincidente', v: r => r.reinc ? 'Sim' : 'Não', h: r => r.reinc ? badge(r.ocorr + 'ª ocorrência', 'b-REINC') : 'Não' }
+  ], rows, { titulo: 'Achados e evidências', sort: 'dtini', dir: -1 });
+}
+document.addEventListener('click', e => { const b = e.target.closest('#evFil button'); if (b) { EV.fil = b.dataset.v; render(); } });
+// Miniatura indisponível (sem sessão no Checklist Fácil ou link expirado): mostra aviso e mantém o link original
+document.addEventListener('error', e => { const im = e.target; if (im && im.classList && im.classList.contains('ev-img')) { const c = im.closest('.ev-ph'); if (c) c.classList.add('ko'); } }, true);
+
+function textoSGI(r) {
+  return [`[Auditoria Interna] Não conformidade · ${r.unidade}`, '',
+    `TERCEIRO (código do item): ${r.codItem || '(sem código)'}`,
+    `Avaliação: ${r.aval} · Data: ${fmtD(r.dtini)}${r.autor ? ' · Auditor: ' + r.autor : ''}`,
+    `Checklist: ${r.checklist || '-'}`,
+    `Área: ${r.zona}${r.seg ? ' | ' + r.seg : ''}${r.codArea ? ' (cód. ' + r.codArea + ')' : ''}`,
+    `Item: ${r.item}`, `Resposta: ${r.resp}`, '',
+    'Descrição do achado (comentário do auditor):', r.coment || '(sem comentário)', '',
+    `Evidências (${(r.img || []).length}):`, ...(r.img || []).map((u, i) => `Foto ${i + 1}: ${u}`), '',
+    `Avaliação no Checklist Fácil: ${urlAvaliacao(r.aval)}`].join('\n');
+}
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (x) { } ta.remove(); return ok; }
+}
+function galeria(r, eager) {
+  if (!(r.img || []).length) return '<p class="ev-sem" style="margin:6px 0">Sem imagens vinculadas a este item na origem. Para governança, todo achado deve ter evidência fotográfica.</p>';
+  return `<div class="ev-gal">${r.img.map((u, i) => { const arq = decodeURIComponentSeguro(u.split('?')[0].split('/').pop()).split('/').pop().slice(-26);
+    return `<figure class="ev-ph"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" title="Abrir imagem original"><img class="ev-img" src="${esc(u)}" alt="Evidência ${i + 1}: ${esc(r.item)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer"><span class="ev-ko">Miniatura indisponível<br><small>Entre no Checklist Fácil e recarregue</small></span></a>
+      <figcaption>Foto ${i + 1} · ${esc(arq)}<br><a href="${esc(u)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Abrir imagem original</a></figcaption></figure>`; }).join('')}</div>`;
+}
+function decodeURIComponentSeguro(t) { let o = String(t || ''); for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(o); if (d === o) break; o = d; } catch (e) { break; } } return o; }
+function abrirFicha(k) {
+  const r = FICHA.get(k); if (!r) return;
+  const ss = ticketsDoAchado(r);
+  openModal(`<div class="ev-ficha"><div class="ev-tags">${achBadge(r)} ${r.reinc ? badge(r.ocorr + 'ª ocorrência (reincidente)', 'b-REINC') : ''} ${r.resultado != null ? badge('Resultado da avaliação ' + fmtD1(r.resultado) + '%', 's-info') : ''}</div>
+    <h3>${esc(r.item)}</h3>
+    <dl class="kv ev-kv"><dt>Unidade</dt><dd>${esc(r.unidade)}${r.codUnidade ? ' (cód. ' + esc(r.codUnidade) + ')' : ''} · ${esc(r.tipo)}</dd><dt>Avaliação</dt><dd><a href="${esc(urlAvaliacao(r.aval))}" target="_blank" rel="noopener noreferrer">${esc(r.aval)}</a> · ${esc(r.checklist || '')}</dd>
+      <dt>Data</dt><dd>${fmtDH(r.dtini)}${r.dtfim ? ' a ' + fmtDH(r.dtfim) : ''}${r.dtAprov ? ' · aprovada em ' + fmtD(r.dtAprov) : ''}</dd><dt>Auditor</dt><dd>${esc(r.autor || '—')}</dd>
+      <dt>Área</dt><dd>${esc(r.zona)}${r.seg ? ' | ' + esc(r.seg) : ''}${r.codArea ? ' (cód. ' + esc(r.codArea) + ')' : ''}</dd><dt>Código do item</dt><dd><b>${esc(r.codItem || '—')}</b> <small class="muted">(usar no campo TERCEIRO do SGI)</small></dd><dt>Resposta</dt><dd>${esc(r.resp)}</dd></dl>
+    <div class="ev-com"><b>Comentário do auditor</b><p>${r.coment ? esc(r.coment).replace(/\n/g, '<br>') : '<span class="ev-sem">Sem comentário</span>'}</p></div>
+    <h4>Evidências (${fmtN((r.img || []).length)})</h4>${galeria(r)}
+    <h4>Tratativa no SGI</h4>${ss.length ? `<table class="mt"><thead><tr><th>Ticket</th><th>Status</th><th>Situação</th><th>Responsável</th><th>Abertura</th><th>Previsão</th><th>Terceiro</th></tr></thead><tbody>${ss.map(s => `<tr><td><b>${esc(s.id)}</b></td><td>${esc(s.statusTxt || s.stN)}</td><td>${sitBadge(s)}</td><td>${esc(s.resp)}</td><td>${fmtD(s.dtAb)}</td><td>${fmtD(s.prazo)}</td><td>${esc(s.terc)}</td></tr>`).join('')}</tbody></table>` : '<p class="ev-sem">Nenhum chamado do SGI vinculado a este achado. Use “Copiar para o SGI” para abrir o chamado com o TERCEIRO correto.</p>'}
+    ${r.comentFinal ? `<details class="ev-det"><summary>Comentários finais da avaliação</summary><p>${esc(r.comentFinal).replace(/\n/g, '<br>')}</p></details>` : ''}
+    <div class="mbtns"><button class="btn" id="fiCopia">📋 Copiar para o SGI</button><a class="btn alt" href="${esc(urlAvaliacao(r.aval))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 Abrir avaliação ${esc(r.aval)}</a>${(r.img || []).length ? '<button class="btn alt" id="fiRecarga">↻ Recarregar miniaturas</button>' : ''}<button class="btn alt" id="fiPrint" data-exp="1">🖨 Imprimir ficha</button><button class="btn alt" data-close>Fechar</button></div></div>`, 'wide ev-modal');
+  $('#fiCopia').onclick = async () => { const ok = await copiarTexto(textoSGI(r)); toast(ok ? 'Texto do chamado copiado. Cole no SGI e confira o campo TERCEIRO: ' + (r.codItem || '') : 'Não foi possível copiar automaticamente.'); logAdd({ acao: 'Consulta', operacao: 'Cópia do texto de chamado SGI do achado', obs: `${r.aval} · ${r.codItem} · ${r.unidade}` }); };
+  const rc = $('#fiRecarga'); if (rc) rc.onclick = () => { $$('#mbox .ev-img').forEach(im => { const u = im.getAttribute('src'); im.closest('.ev-ph').classList.remove('ko'); im.setAttribute('src', ''); im.setAttribute('src', u); }); };
+  $('#fiPrint').onclick = () => { closeModal(); relatorioAchados([r], `Ficha do achado · ${r.unidade} · item ${r.codItem}`, 99); };
+}
+document.addEventListener('click', e => { const f = e.target.closest('[data-ficha]'); if (f) { e.preventDefault(); abrirFicha(f.dataset.ficha); } });
+
+/* Relatório de achados (impressão/PDF): agrupado por avaliação, com resumo, comentário, tratativa SGI e fotos */
+function opcoesRelatorio() {
+  const st = TBL.acEv; const lista = st && st.data ? st.data : [];
+  if (!lista.length) { toast('Nenhum achado na lista para o relatório.'); return; }
+  openModal(`<h3>Relatório de achados</h3><p style="font-size:13px">Serão impressos os <b>${fmtN(lista.length)}</b> achado(s) exibidos na tabela (filtros do painel, filtro de evidência e pesquisa), agrupados por avaliação, de <b>${fmtN(uniq(lista.map(r => r.aval)).length)}</b> avaliação(ões).</p>
+    <div class="form"><label>Fotos por achado<select id="relFotos"><option value="4" selected>Até 4 fotos (recomendado)</option><option value="8">Até 8 fotos</option><option value="99">Todas as fotos</option><option value="0">Sem fotos (apenas links)</option></select></label></div>
+    <p class="ef-note">Para as fotos saírem no PDF, mantenha o Checklist Fácil logado neste navegador. Fotos indisponíveis saem como link. Use “Salvar como PDF” na janela de impressão.</p>
+    <div class="mbtns"><button class="btn" id="relOk">🖨 Gerar relatório</button><button class="btn alt" data-close>Cancelar</button></div>`);
+  $('#relOk').onclick = () => { const n = +$('#relFotos').value; closeModal(); relatorioAchados(lista, 'Relatório de achados de auditoria', n); };
+}
+async function relatorioAchados(lista, titulo, maxFotos) {
+  const grupos = [...groupBy(lista, r => r.aval)].sort((a, b) => (b[1][0].dtini ?? 0) - (a[1][0].dtini ?? 0));
+  const ficha = (r, i) => `<article class="rel-ach"><header><span class="rel-n">${i + 1}</span><div><b>${esc(r.item)}</b><small>${esc(r.zona)}${r.seg ? ' | ' + esc(r.seg) : ''}${r.codArea ? ' (cód. ' + esc(r.codArea) + ')' : ''} · Código do item <b>${esc(r.codItem || '—')}</b> · Resposta: ${esc(r.resp)}</small></div><span class="rel-st">${achBadge(r)}${r.reinc ? ' ' + badge('Reincidente', 'b-REINC') : ''}</span></header>
+    <p class="rel-com">${r.coment ? esc(r.coment).replace(/\n/g, '<br>') : '<i>Sem comentário do auditor.</i>'}</p>
+    <p class="rel-sgi"><b>SGI:</b> ${(r.sgis || []).length ? r.sgis.map(s => `ticket ${esc(s.id)} · ${esc(s.statusTxt || s.stN)} · ${esc(SIT[s.sit].nome)} · resp. ${esc(s.resp)}${s.prazo ? ' · previsão ' + fmtD(s.prazo) : ''}`).join(' | ') : '<b style="color:#B3261E">sem chamado</b>'}</p>
+    ${(r.img || []).length ? `${maxFotos ? `<div class="rel-fotos">${r.img.slice(0, maxFotos).map((u, k) => `<figure><img class="ev-img" src="${esc(u)}" loading="eager" referrerpolicy="no-referrer" alt="Foto ${k + 1}"><figcaption>Foto ${k + 1}</figcaption></figure>`).join('')}</div>` : ''}<p class="rel-links"><b>Evidências (${r.img.length}):</b> ${r.img.map((u, k) => `<a href="${esc(u)}">Foto ${k + 1}</a>`).join(' · ')}</p>` : '<p class="rel-links"><b style="color:#B3261E">Sem evidência fotográfica.</b></p>'}</article>`;
+  const corpo = grupos.map(([aval, rs]) => { const r0 = rs[0]; const sem = rs.filter(r => !(r.sgis || []).length).length;
+    return `<section class="rel-aval"><div class="rel-cab"><div><h2>${esc(r0.unidade)}</h2><p>Avaliação <b>${esc(aval)}</b> · ${esc(r0.checklist || '')} · ${fmtD(r0.dtini)}${r0.dtfim ? ' a ' + fmtD(r0.dtfim) : ''} · Auditor: ${esc(r0.autor || '—')}</p></div>
+      <dl><dt>Resultado</dt><dd>${r0.resultado != null ? fmtD1(r0.resultado) + '%' : '—'}</dd><dt>Achados</dt><dd>${fmtN(rs.length)}</dd><dt>Sem chamado SGI</dt><dd>${fmtN(sem)}</dd><dt>Sem foto</dt><dd>${fmtN(rs.filter(r => !(r.img || []).length).length)}</dd></dl></div>
+      ${rs.map(ficha).join('')}${r0.comentFinal && maxFotos !== 99 ? `<div class="rel-fin"><b>Comentários finais da avaliação:</b> ${esc(r0.comentFinal).replace(/\n/g, '<br>')}</div>` : ''}</section>`; }).join('');
+  $('#relAchados').innerHTML = `<div class="rel-resumo"><b>${esc(titulo)}</b> · ${fmtN(lista.length)} achado(s) · ${fmtN(grupos.length)} avaliação(ões) · ${fmtN(lista.filter(r => !(r.sgis || []).length).length)} sem chamado no SGI · ${fmtN(lista.filter(r => !(r.img || []).length).length)} sem foto${SIMUL ? ' · <b style="color:#B3261E">SIMULAÇÃO (base Excel)</b>' : ''}</div>${corpo}`;
+  document.body.classList.add('gr-print-rel');
+  toast('Preparando o relatório (carregando fotos)…');
+  const imgs = $$('#relAchados img');
+  await Promise.race([Promise.all(imgs.map(im => im.complete ? 1 : new Promise(ok => { im.onload = im.onerror = ok; }))), new Promise(ok => setTimeout(ok, 8000))]);
+  imgs.forEach(im => { if (!im.naturalWidth) im.closest('figure').classList.add('ko'); });
+  logAdd({ acao: 'Impressão', operacao: 'Relatório de achados (impressão/PDF)', linhasProcessadas: lista.length, obs: `${titulo} · ${grupos.length} avaliação(ões) · fotos por achado: ${maxFotos === 99 ? 'todas' : maxFotos}` });
+  imprimirRel(titulo);
+}
+function imprimirRel(titulo) {
+  $('#osPdfTitle').textContent = titulo; $('#osPdfFilters').textContent = 'Filtros: ' + filtrosTexto() + (SIMUL ? ' · SIMULAÇÃO (base Excel)' : '');
+  $('#osPdfDate').textContent = 'Emitido em ' + new Date().toLocaleString('pt-BR');
+  if (!(window.GRC && window.GRC.status === 'autenticado')) $('#osPdfIssuer').textContent = 'Emitido por: ' + nomeUsuario();
+  setTimeout(() => window.print(), 80);
+}
+window.addEventListener('afterprint', () => { document.body.classList.remove('gr-print-rel'); });
+
 /* ---------- 13 · Achados por Item (quesito comparado entre unidades) ---------- */
 // Chave do quesito: Código do item (é do modelo do checklist e se repete em todas as auditorias que usam o modelo);
 // sem código, usa o texto normalizado do item + processo.
@@ -2282,6 +2484,13 @@ const vwKey = k => norm(k).replace(/[^A-Z0-9]/g, '');
 // Colunas da view (nomes em inglês ou português, sem diferença de caixa, acento ou "_")
 const VW_CK = {
   aval: ['CODAVALIACAO', 'CODIGODAAVALIACAO', 'IDAVALIACAO', 'EVALUATIONID'],
+  img: ['IMAGENS', 'IMAGEM', 'URLIMAGENS', 'LINKSIMAGENS', 'LINKIMAGENS', 'EVIDENCIAS', 'ANEXOS', 'ATTACHMENTS'],
+  codUnidade: ['CODIGODAUNIDADE', 'CODUNIDADE', 'IDUNIDADE'],
+  dtAprov: ['DATADEAPROVACAO', 'DATAAPROVACAO', 'APPROVEDAT'],
+  resultado: ['RESULTADO', 'NOTA'],
+  comentFinal: ['COMENTARIOSFINAIS', 'FINALCOMMENT', 'COMENTARIOFINAL'],
+  comentResp: ['COMENTARIOSDORESPONSAVELDAUNIDADE', 'COMENTARIORESPONSAVEL'],
+  agendamento: ['AGENDAMENTO'],
   status: ['STATUS', 'STATUSDAAVALIACAO'],
   tipo: ['TIPOUNIDADE', 'TIPODEUNIDADE'],
   unidade: ['UNIDADE', 'NOMEUNIDADE'],
@@ -2315,16 +2524,16 @@ function prepCkView(linhas) {
     if (C.excluirChecklists.some(re => re.test(norm(r.checklist)))) { excl++; continue; }
     if (r.aval == null || r.aval === '') { rej++; continue; }
     if (typeof r.status === 'number' || /^\d+$/.test(String(r.status ?? '').trim())) r.status = C.status[+r.status] || `Status ${r.status}`;
-    r.dtini = vwData(r.dtini); r.dtfim = vwData(r.dtfim);
+    r.dtini = vwData(r.dtini); r.dtfim = vwData(r.dtfim); r.dtAprov = vwData(r.dtAprov);
     // Mesma avaliação + mesmo item em várias linhas (opções múltiplas): uma linha só, com as respostas juntas
     const chave = codigo(r.aval) + '¦' + (codigo(r.codItem) || norm(r.item));
     const g = grupos.get(chave);
-    if (!g) { r._resps = [txt(r.resp)]; r._coms = [txt(r.coment)]; grupos.set(chave, r); }
-    else { dup++; g._resps.push(txt(r.resp)); g._coms.push(txt(r.coment)); }
+    if (!g) { r._resps = [txt(r.resp)]; r._coms = [txt(r.coment)]; r._imgs = fotosDe(r.img); grupos.set(chave, r); }
+    else { dup++; g._resps.push(txt(r.resp)); g._coms.push(txt(r.coment)); g._imgs.push(...fotosDe(r.img)); }
   }
   const rows = [...grupos.values()].map(r => {
     const rs = uniq(r._resps.filter(Boolean)), cs = uniq(r._coms.filter(Boolean));
-    r.resp = rs.join(' | '); r.coment = cs.join('\n'); r._partes = rs; delete r._resps; delete r._coms; return r;
+    r.resp = rs.join(' | '); r.coment = cs.join('\n'); r._partes = rs; r.img = uniq(r._imgs); delete r._resps; delete r._coms; delete r._imgs; return r;
   });
   return { rows, rej, excl, dup };
 }
@@ -2848,6 +3057,7 @@ const MEMO = {
   heat: { t: 'Mapa de calor', f: 'Linhas: unidade, região, UF ou tipo. Colunas: os 12 processos com mais achados', r: 'Quantidade: cor relativa ao maior valor do mapa. % NC: faixas do Painel de Auditoria. Sem tratativa concluída: achados sem registro, em tratativa ou em atraso. Clique em uma célula para filtrar a linha e o processo.' },
   reprog: { t: 'Prazos reprogramados', f: 'Prazo vigente posterior ao prazo original', r: 'Disponível somente quando a extração do SGI traz a coluna “Prazo original”. Recomenda-se incluí-la na consulta ODBC para medir a disciplina dos prazos.' },
   qualidade: { t: 'Qualidade dos dados do SGI', f: '1 − registros com ao menos uma pendência ÷ total de registros', r: 'Regras: responsável, prazo, datas de abertura e conclusão, coerência entre datas e status, duplicidade e status reconhecido. As correções devem ser feitas no SGI; o painel não altera a origem.' },
+  evidencias: { t: 'Achados e evidências', f: 'Com evidência fotográfica = achados com ao menos uma foto na coluna Imagens ÷ total de achados × 100', r: 'Achado = item com resposta Não conforme, Desvio observado ou Desvio (escala Ok/Desvio dos CDs). Os links das fotos são exatamente os da coluna Imagens do Checklist Fácil (não são reescritos: a codificação %252F é a original e alterá-la gera erro 404). As miniaturas e as fotos abrem quando o usuário está logado no Checklist Fácil. Boa prática: todo achado com descrição (comentário) e evidência fotográfica; achado sem foto ou sem comentário fragiliza o relatório e a tratativa. “Copiar para o SGI” gera o texto do chamado com o código do item no campo TERCEIRO, que é a chave da conciliação.' },
   conciliacao: { t: 'Conciliação SGI × Checklist por item', f: 'Índice de conciliação = (achados com chamado + códigos SGI conciliados) ÷ (total de achados + total de códigos informados em TERCEIROS) × 100', r: 'Um chamado pode contemplar vários itens: o campo TERCEIROS é separado por ; , | / ou espaço e cada código é conciliado individualmente com o Código do item do Checklist. Por isso a comparação entre quantidade de achados e de chamados não basta. Item conciliado: achado com ao menos um chamado. % cobertura dos planos de ação: achados com chamado ativo (não cancelado) ÷ achados. Achados sem tratativa: sem chamado ou apenas com chamados cancelados. Chamado totalmente conciliado: todos os códigos ligados a achados; parcial: parte deles; nenhum: nenhum código ligado. O índice mede as duas direções (achado sem chamado e chamado sem achado) e usa as faixas Adequado ≥ 85, Atenção 70 a 85, Alto risco 50 a 70, Crítico < 50.' },
   inconsist: { t: 'Mapa de inconsistências', f: 'Ocorrências por unidade e tipo de inconsistência', r: 'Achado sem chamado; achado só com chamado cancelado; achado em mais de um chamado ativo (possível duplicidade); código SGI inexistente (nem no Checklist nem no cadastro de itens); código de item que não está “Não conforme”; código “Não conforme” em outra auditoria que não a vinculada ao chamado; código existente no cadastro sem auditoria carregada; vínculo ambíguo (código repetido em várias auditorias sem Unidade/Código da avaliação no SGI); chamado sem TERCEIROS. A unidade de um código é a do Checklist quando o código existe; caso contrário, a do chamado.' },
   itemRank: { t: 'Achados por item (ranking de unidades)', f: '% NC do item na unidade = avaliações “Não conforme” do item ÷ avaliações Conforme + Não conforme do item na unidade', r: 'O item é identificado pelo Código do item (do modelo do checklist, igual em todas as unidades que usam o modelo). Ranking: mais ocorrências de NC primeiro; empate pelo % de NC e pela auditoria mais recente. A média do item é o % de NC do item considerando todas as unidades do filtro. Não aplicável, não avaliado e informativo ficam fora.' },
@@ -2979,6 +3189,7 @@ $('#btnSync').addEventListener('click', sincronizar);
 $('#btnUpload').addEventListener('click', () => $('#fileIn').click());
 $('#btnClearBase').addEventListener('click', limparBases);
 $('#cdSync').addEventListener('click', sincronizar);
+$('#btnRelAch').addEventListener('click', opcoesRelatorio);
 $('#cdUpload').addEventListener('click', () => $('#fileIn').click());
 $('#cdDemo').addEventListener('click', carregarDemo);
 $('#cdLink').addEventListener('click', vincularPasta);
