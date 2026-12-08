@@ -2,6 +2,7 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
+     v1.3.2 (08/12/2026): indicadores do topo da aba Achados convertidos em cartões no padrão do painel.
      v1.3.1 (08/12/2026): painel “Achados e evidências” movido para o final da aba Achados.
      v1.3.0 (08/12/2026): aba Achados com “Achados e evidências”: dados da auditoria por achado, links das fotos (coluna Imagens,
      endereço exato do Checklist Fácil), indicadores de qualidade da evidência, ficha do achado com galeria, chamados SGI e
@@ -711,6 +712,9 @@ a.ev-ln{color:#B07A00;font-weight:700;font-size:11.5px;text-decoration:underline
   #relAchados .rel-fotos figure.ko{display:none}#relAchados .rel-fotos figcaption{font-size:8.5px;color:#6B5E52}
   #relAchados .rel-fin{border-top:1px dashed #E8D9BB;margin-top:6px;padding-top:6px;font-size:9.5px}
 }
+/* v1.3.2: cartões de 4 colunas usam a mesma estrutura do grid de 6 */
+.gr-kpi4{align-items:stretch;--rw:clamp(70px,6vw,110px)}
+@media (max-width:1180px){.gr-kpi4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -834,7 +838,7 @@ a.ev-ln{color:#B07A00;font-weight:700;font-size:11.5px;text-decoration:underline
 
     <!-- 2 · Achados -->
     <section class="page" id="p2">
-      <div class="grid g4" id="acMinis"></div>
+      <div class="grid g4 gr-kpi4" id="acMinis"></div>
       <div class="grid g2e">
         <div class="panel"><div class="ph"><div><h2>Achados por região</h2><p>Não conformidades e % sobre itens avaliados. Clique para filtrar.</p></div><button class="ibtn" data-memo="achados" aria-label="Memorial">i</button></div><div id="acReg"></div></div>
         <div class="panel"><div class="ph"><div><h2>Achados por processo</h2><p>Área do checklist (parte antes do “|”). Clique para filtrar.</p></div><button class="ibtn" data-memo="achados" aria-label="Memorial">i</button></div><div id="acProc"></div></div>
@@ -1047,7 +1051,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.3.1', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.3.2', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -2170,7 +2174,14 @@ function pAchados(X) {
   pEvidencias(X);
   const { ck, nc } = X;
   const gap = nc.filter(r => !r.sgis.length).length;
-  $('#acMinis').innerHTML = mini('Achados (não conformes)', fmtN(nc.length)) + mini('Unidades com achados', fmtN(uniq(nc.map(r => r.ukey)).length)) + mini('% NC sobre itens avaliados', fmtP(pct(X.NCc, X.C + X.NCc))) + mini('Achados sem registro no SGI', fmtN(gap), 'Itens “Não conforme” sem registro correspondente no SGI (TERCEIROS).');
+  // v1.3.2: cartões no padrão do painel (antes eram mini-indicadores)
+  const pNc = pct(X.NCc, X.C + X.NCc), unNc = uniq(nc.map(r => r.ukey)).length, unAv = uniq(X.ck.map(r => r.ukey)).length;
+  $('#acMinis').innerHTML = [
+    kpi({ t: 'Achados (não conformes)', v: fmtN(nc.length), cls: 'k-red', share: fmtN(uniq(nc.map(r => r.aval)).length), shareLbl: 'avaliações', foot: [['Itens avaliados', fmtN(X.C + X.NCc)]], memo: 'achados' }),
+    kpi({ t: 'Unidades com achados', v: fmtN(unNc), cls: 'k-amber', share: fmtP(pct(unNc, unAv), 0), shareLbl: 'das unidades auditadas', foot: [['Unidades auditadas', fmtN(unAv)]], memo: 'achados' }),
+    kpi({ t: '% NC sobre itens avaliados', v: fmtP(pNc), cls: pNc == null ? '' : pNc <= 10 ? 'k-green' : pNc <= 25 ? 'k-amber' : 'k-red', share: pNc == null ? '—' : riskOf(pNc).nome, shareLbl: 'risco', foot: [['Conformes', fmtN(X.C)]], memo: 'conformidade' }),
+    kpi({ t: 'Achados sem registro no SGI', v: fmtN(gap), cls: gap ? 'k-red' : 'k-green', share: fmtP(pct(gap, nc.length), 0), shareLbl: 'dos achados', foot: [['Com registro', fmtN(nc.length - gap)]], memo: 'cobertura', filter: 'stach:gap' })
+  ].join('');
   const porDim = (key, fk) => {
     const g = groupBy(ck.filter(r => r.cls === 'C' || r.cls === 'NC'), r => r[key]);
     const ncG = groupBy(nc, r => r[key]);
