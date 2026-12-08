@@ -2,6 +2,13 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
+     v1.2.3 (07/12/2026): botões Carregar base (Excel) e Excluir dados de volta à barra Dados para simulação. O Excel com as
+     abas “Checklist” e “Tickets” (mesmas colunas das views do MySQL) passa pelo MESMO processamento das views; os dados ficam
+     só na memória da sessão (nada é gravado no navegador) e são identificados como SIMULAÇÃO em tela e nas exportações.
+     v1.2.2 (07/12/2026): modo somente banco (MySQL): ao abrir, o painel apaga do navegador as bases antigas (cache IndexedDB de
+     Excel/demonstração, pasta vinculada e mapeamentos de colunas) e parte sempre de dados vazios; carga por Excel, SharePoint
+     e demonstração desativadas. Coluna TERCEIRO na tabela de tickets e na conciliação, com o resultado de cada código e a
+     avaliação/unidade vinculadas; código da avaliação do ticket aceito quando a view trouxer.
      v1.2.1 (04/12/2026): dados exclusivamente pelo banco MySQL (views via Thymeleaf): botões Atualizar bases e Carregar
      arquivos ocultos na barra Dados e na tela sem dados; grupo Dados exibido só quando há avisos de inconsistência.
      v1.2.0 (04/12/2026): versão com banco de dados (Thymeleaf) + ajustes v1.0.7 a v1.1.1 da linha SharePoint:
@@ -653,6 +660,7 @@ table.hm tfoot td{height:34px;cursor:default}
 body.gr-nofilter #side .sb-filt{opacity:.35;pointer-events:none}
 /* v1.2.1: sem carga manual (dados pelo MySQL) */
 .pg-empty .mbtns{display:none!important}
+#tkTbl td .badge{font-size:10.5px;margin:1px 0}
 </style>
 </head>
 <body>
@@ -695,10 +703,10 @@ body.gr-nofilter #side .sb-filt{opacity:.35;pointer-events:none}
       <button class="sbtn sbtn-svg" id="btnSync" data-tipside="Atualizar bases (SharePoint)" aria-label="Atualizar bases do SharePoint">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFC20E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
       </button>
-      <button class="sbtn sbtn-svg" id="btnUpload" data-tipside="Carregar arquivos (.xlsx)" aria-label="Carregar arquivos">
+      <button class="sbtn sbtn-svg" id="btnUpload" data-tipside="Carregar base de simulação (Excel: abas Checklist e Tickets)" aria-label="Carregar base de simulação em Excel">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFC20E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
       </button>
-      <button class="sbtn" id="btnClearBase" data-tipside="Limpar bases do navegador" aria-label="Limpar bases"><img src="data:image/png;base64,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" alt=""></button>
+      <button class="sbtn" id="btnClearBase" data-tipside="Excluir dados carregados" aria-label="Excluir dados carregados"><img src="data:image/png;base64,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" alt=""></button>
       <button class="sbtn" id="btnShare" data-tipside="Compartilhar (uso interno)" aria-label="Compartilhar"><img src="data:image/png;base64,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" alt=""></button>
       <button class="sbtn sbtn-svg" id="btnAvisos" hidden data-tipside="Avisos de inconsistência" aria-label="Avisos de inconsistência" aria-pressed="false">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 1.6 20.6a1 1 0 0 0 .9 1.5h19a1 1 0 0 0 .9-1.5L12 2.8z" fill="#F9AC00"/><path d="M12 9v5.5" stroke="#280B04" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#280B04"/></svg>
@@ -981,7 +989,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.2.1', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.2.3', data: '04/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -999,7 +1007,7 @@ const CFG = {
   // Checklist pela view: códigos de status do Checklist Fácil e checklists fora do escopo (comparação sem acento, em maiúsculas)
   checklistView: { fonte: 'dw_os.vw_checklist', status: { 6: 'Concluído' }, excluirChecklists: [/RELATORIO DIARIO DE OBRA/] },
   // Interface (v1.1.0): abas ocultas temporariamente e botões da barra Dados removidos (integração MySQL)
-  ui: { abasOcultas: [10, 12], botoesDadosOcultos: ['btnSync', 'btnUpload', 'btnClearBase', 'btnShare'] },
+  ui: { abasOcultas: [10, 12], botoesDadosOcultos: ['btnSync', 'btnShare'], somenteBanco: true },
   pesosIGU: { conf: 0.4, pont: 0.3, reinc: 0.2, cob: 0.1 },
   pesosIDG: { pont: 0.5, backlog: 0.3, efic: 0.2 },
   faixasIndice: [
@@ -1310,9 +1318,16 @@ function relacionar() {
     if (!s.tercs.length) { s.match = 'sem-chave'; return; }
     let cands = s.tercs.flatMap(c => idx.get(c) || []);
     if (s.aval) { const f = cands.filter(r => r.aval === s.aval); if (f.length) cands = f; }
+    // v1.2.3: a unidade do ticket restringe os candidatos ANTES de olhar a resposta (o código do item se repete em todas as unidades)
+    if (cands.length && s.unidadeSgi) { const u = norm(s.unidadeSgi).replace(/\s+/g, ' '); const f = cands.filter(r => r.ukey === u || r.ukey.includes(u) || u.includes(r.ukey));
+      if (f.length) cands = f; else if (!s.aval) { s.match = 'outra-unidade'; s.obsVinc = `Código existe no Checklist, mas não em auditoria da unidade ${s.unidadeSgi} (aparece em: ${uniq(cands.map(r => r.unidade)).slice(0, 4).join(', ')})`; return; } }
     if (!cands.length) { const cat = s.tercs.map(c => catIdx.get(c)).find(Boolean); if (cat) { s.match = 'sem-avaliacao'; s.obsVinc = `Código válido no cadastro de itens (${cat.item.slice(0, 60)}), mas sem avaliação carregada`; s.catItem = cat; } else s.match = 'orfao'; return; }
     const ncs = cands.filter(r => r.cls === 'NC');
-    if (!ncs.length) { s.match = 'item-nao-nc'; s.cks = cands; s.obsVinc = 'Código encontrado, mas o item não está como “Não conforme” no Checklist'; }
+    if (!ncs.length) {
+      let pool = cands; if (s.dtAb != null) { const ant = pool.filter(r => r.dtini == null || r.dtini <= s.dtAb + DIA); if (ant.length) pool = ant; }
+      const ult = Math.max(...pool.map(r => r.dtini ?? 0)); const fin = pool.filter(r => (r.dtini ?? 0) === ult); pool = fin.filter(r => r.aval === fin[0].aval);
+      const rsp = uniq(pool.map(r => r.resp || '(sem resposta)')).join(', ');
+      s.match = 'item-nao-nc'; s.cks = pool; s.obsVinc = `Item encontrado na auditoria ${pool[0].aval} (${pool[0].unidade}), mas a resposta não é “Não conforme”: ${rsp}`; }
     else {
       let pool = ncs;
       const avals = uniq(pool.map(r => r.aval));
@@ -1510,10 +1525,12 @@ async function idbGet(k) { try { const db = await idb(); return await new Promis
 async function idbDel(k) { try { const db = await idb(); await new Promise(ok => { const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).delete(k); tx.oncomplete = ok; tx.onerror = ok; }); } catch (e) { } }
 const CACHE_KEY = 'base.v1';
 async function salvarCache() {
+  if (CFG.ui.somenteBanco) return false; // modo somente banco: nada de bases no navegador
   const strip = o => { const c = { ...o }; delete c.sgis; delete c.cks; delete c.ck; return c; };
   return idbSet(CACHE_KEY, { em: Date.now(), demo: DEMO, bases: BASES, ck: CK.map(strip), sgi: SGI.map(strip), cat: CAT });
 }
 async function restaurarCache() {
+  if (CFG.ui.somenteBanco) return false;
   const c = await idbGet(CACHE_KEY); if (!c || !c.ck) return false;
   CK = c.ck; SGI = c.sgi || []; CAT = c.cat || []; BASES = Object.assign({ checklist: null, sgi: null, catalogo: null }, c.bases || {}); DEMO = !!c.demo;
   relacionar(); return true;
@@ -1523,6 +1540,7 @@ async function restaurarCache() {
 // Checklist: "CheckList HTML .xlsx" (Power Query) e exports nativos do Checklist Fácil ("avaliacoes-itens-por-linha-*.xlsx")
 function tipoPeloNome(nome) { const n = hnorm(nome); if (/\bSGI\b/.test(n)) return 'sgi'; if (/CHECK ?LIST|AVALIACOES ITENS|ITENS POR LINHA/.test(n)) return 'checklist'; return null; }
 async function processarArquivos(lista, origem) {
+  if (CFG.ui.somenteBanco) return carregarSimulacao(lista);
   // lista: [{nome, buf, tamanho, modificado}]
   const res = [];
   for (const f of lista) {
@@ -1606,6 +1624,7 @@ function urlsSharePoint(tipo) {
 const HANDLE_KEY = 'pasta.base.v1';
 const podeVincular = () => 'showDirectoryPicker' in window && window.self === window.top;
 async function sincronizar() {
+  if (CFG.ui.somenteBanco) { toast('Os dados deste painel vêm exclusivamente do banco de dados (MySQL).'); return false; }
   // 1) Página servida pelo próprio SharePoint (mesma origem): lê os arquivos oficiais com a sessão do usuário
   if (location.protocol === 'https:' && /sharepoint\.com$/i.test(location.hostname)) {
     const got = [];
@@ -1653,7 +1672,64 @@ async function vincularPasta() {
     toast(`Pasta “${h.name}” vinculada.`); sincronizar();
   } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível vincular a pasta: ' + e.message); }
 }
+/* ===== Simulação por Excel (v1.2.3) =====
+   O arquivo traz as abas “Checklist” (vw_checklist) e “Tickets” (os_ft_ticket_riscos_compliance) com as MESMAS colunas das
+   views. Cada aba é entregue às mesmas funções que tratam os dados do MySQL; nada é gravado no navegador. */
+// Alguns exportadores gravam a área da planilha errada (ex.: A2:AE1367, sem a linha do cabeçalho): recalcula pelas células reais
+function corrigirArea(ws) {
+  let r0 = Infinity, c0 = Infinity, r1 = -1, c1 = -1;
+  for (const k of Object.keys(ws)) { if (k[0] === '!') continue; const a = XLSX.utils.decode_cell(k); if (a.r < r0) r0 = a.r; if (a.c < c0) c0 = a.c; if (a.r > r1) r1 = a.r; if (a.c > c1) c1 = a.c; }
+  if (r1 >= 0) ws['!ref'] = XLSX.utils.encode_range({ s: { r: r0, c: c0 }, e: { r: r1, c: c1 } });
+}
+let SIMUL = null, FONTES_SERVIDOR = null; // dados entregues pelo banco, guardados antes da 1ª simulação
+const sigCk = ks => ks.includes('CODAVALIACAO') || (ks.includes('IDITEM') && ks.includes('RESPOSTA'));
+const sigTk = ks => ks.includes('TICKET');
+async function carregarSimulacao(lista) {
+  const achou = { ck: null, tk: null }, arqs = [];
+  for (const f of lista) {
+    let wb; try { wb = XLSX.read(f.buf, { type: 'array' }); } catch (e) { toast('Arquivo não reconhecido como Excel: ' + f.nome); continue; }
+    for (const nm of wb.SheetNames) {
+      const ws = wb.Sheets[nm]; corrigirArea(ws);
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: null, raw: true }); if (!rows.length) continue;
+      const ks = Object.keys(rows[0]).map(k => norm(k).replace(/[^A-Z0-9]/g, ''));
+      if (!achou.ck && sigCk(ks)) achou.ck = { rows, aba: nm, arq: f.nome }; else if (!achou.tk && sigTk(ks)) achou.tk = { rows, aba: nm, arq: f.nome };
+    }
+    arqs.push({ nome: f.nome, tamanho: f.tamanho, hash: await sha256(f.buf) });
+  }
+  if (!achou.ck && !achou.tk) { openModal(`<h3>Base não reconhecida</h3><p style="font-size:13px">O arquivo precisa ter a aba <b>Checklist</b> (colunas COD_AVALIACAO, ID_ITEM, RESPOSTA…) e/ou a aba <b>Tickets</b> (colunas TICKET, TERCEIRO, STATUS…), iguais às views do MySQL.</p><div class="mbtns"><button class="btn" data-close>Fechar</button></div>`); return false; }
+  // Substitui apenas o que veio no arquivo; o restante continua como estava (banco ou simulação anterior)
+  if (!FONTES_SERVIDOR) FONTES_SERVIDOR = { ck: window.OS_CHECKLIST_RISCOS, tk: window.OS_TICKETS_RISCOS };
+  if (achou.ck) window.OS_CHECKLIST_RISCOS = achou.ck.rows;
+  if (achou.tk) window.OS_TICKETS_RISCOS = achou.tk.rows;
+  const origem = 'Simulação Excel: ' + arqs.map(a => a.nome).join(', ');
+  let okCk = true, okTk = true;
+  if (achou.ck) okCk = await carregarChecklistView(origem);
+  if (achou.tk) { okTk = await carregarTicketsView(origem); if (okTk) montarSgiDeTickets(); }
+  SIMUL = { em: Date.now(), arqs, ck: achou.ck ? `${achou.ck.arq} › ${achou.ck.aba} (${fmtN(achou.ck.rows.length)} linhas)` : null, tk: achou.tk ? `${achou.tk.arq} › ${achou.tk.aba} (${fmtN(achou.tk.rows.length)} linhas)` : null };
+  if (BASES.checklist && achou.ck) BASES.checklist.origem = origem; if (BASES.sgi && achou.tk) BASES.sgi.origem = origem;
+  relacionar(); renderFiltros(); renderBaseInfo(); render();
+  await logAdd({ acao: 'Inclusão', operacao: 'Carga de base de SIMULAÇÃO (Excel)', arquivo: arqs.map(a => a.nome).join(', '), tamanho: fmtBytes(sum(arqs.map(a => a.tamanho || 0))), sha256Arquivo: arqs.map(a => a.hash).join(' | '),
+    linhasProcessadas: CK.length + TKT.length, status: okCk && okTk ? 'Sucesso' : 'Sucesso com alerta', obs: [SIMUL.ck ? 'Checklist: ' + SIMUL.ck : '', SIMUL.tk ? 'Tickets: ' + SIMUL.tk : ''].filter(Boolean).join(' · ') });
+  toast(`Simulação carregada: ${fmtN(uniq(CK.map(r => r.aval)).length)} avaliação(ões), ${fmtN(CK.length)} item(ns) do Checklist, ${fmtN(TKT.length)} ticket(s), ${fmtN(SGI.length)} com TERCEIRO.`);
+  return true;
+}
 async function limparBases() {
+  if (CFG.ui.somenteBanco) {
+    if (!FONTES_SERVIDOR) FONTES_SERVIDOR = { ck: window.OS_CHECKLIST_RISCOS, tk: window.OS_TICKETS_RISCOS };
+    openModal(`<h3>Excluir dados carregados</h3><p style="font-size:13px">Remove da tela os dados da simulação (Excel) e volta aos dados entregues pelo banco de dados${FONTES_SERVIDOR.ck == null && FONTES_SERVIDOR.tk == null ? ' (nesta abertura o banco não entregou dados: o painel ficará vazio)' : ''}. Nenhum dado é gravado ou apagado no MySQL. A exclusão fica registrada.</p>
+      <div class="mbtns"><button class="btn warn" id="cbOk">Excluir dados</button><button class="btn alt" data-close>Cancelar</button></div>`);
+    $('#cbOk').onclick = async () => {
+      const resumo = `Checklist: ${fmtN(CK.length)} itens | Tickets: ${fmtN(TKT.length)} | SGI: ${fmtN(SGI.length)}${SIMUL ? ' | simulação: ' + SIMUL.arqs.map(a => a.nome).join(', ') : ''}`;
+      CK = []; SGI = []; CAT = []; TKT = []; TKT_META = null; FONTE_SGI = null; BASES = { checklist: null, sgi: null, catalogo: null }; DEMO = false; SIMUL = null;
+      window.OS_CHECKLIST_RISCOS = FONTES_SERVIDOR.ck; window.OS_TICKETS_RISCOS = FONTES_SERVIDOR.tk;
+      const ck = FONTES_SERVIDOR.ck != null ? await carregarChecklistView('Retorno aos dados do banco') : false;
+      if (FONTES_SERVIDOR.tk != null && await carregarTicketsView('Retorno aos dados do banco')) montarSgiDeTickets();
+      if (ck || SGI.length) relacionar();
+      closeModal(); await logAdd({ acao: 'Exclusão', operacao: 'Exclusão dos dados carregados', obs: resumo });
+      renderFiltros(); render(); renderBaseInfo(); toast(FONTES_SERVIDOR.ck != null || FONTES_SERVIDOR.tk != null ? 'Dados excluídos. Painel de volta aos dados do banco.' : 'Dados excluídos.');
+    };
+    return;
+  }
   openModal(`<h3>Limpar bases deste navegador</h3><p style="font-size:13px">Remove as bases carregadas e o cache local. Os arquivos no SharePoint <b>não</b> são afetados. O Controle de Dados é preservado e a exclusão fica registrada.</p>
     <div class="mbtns"><button class="btn warn" id="cbOk">Limpar bases</button><button class="btn alt" data-close>Cancelar</button></div>`);
   $('#cbOk').onclick = async () => {
@@ -1726,7 +1802,7 @@ function renderBaseInfo() {
   const ult = Math.max(b.checklist?.em || 0, b.sgi?.em || 0);
   if (ult) p.push('atualizado em ' + fmtDH(ult));
   $('#baseInfo').innerHTML = `<span title="${esc(p.slice(1).join(' | ').replace(/<[^>]+>/g, ''))}">${p[0]}</span>`;
-  $('#confBar').innerHTML = `<span>🔒 CONFIDENCIAL | USO INTERNO OURO SAFRA</span>${DEMO ? '<span class="cb-demo">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span>' : ''}<span class="cb-ref">Posição de referência dos prazos: ${fmtD(HOJE)}</span>`;
+  $('#confBar').innerHTML = `<span>🔒 CONFIDENCIAL | USO INTERNO OURO SAFRA</span>${DEMO ? '<span class="cb-demo">DADOS FICTÍCIOS DE DEMONSTRAÇÃO</span>' : ''}${SIMUL ? `<span class="cb-demo" title="${esc([SIMUL.ck, SIMUL.tk].filter(Boolean).join(' · '))}">SIMULAÇÃO · BASE EXCEL</span>` : ''}<span class="cb-ref">Posição de referência dos prazos: ${fmtD(HOJE)}</span>`;
   avisos();
 }
 function avisos() {
@@ -1743,7 +1819,7 @@ function avisos() {
   $('#avisoBar').innerHTML = a.map(([c, t]) => `<div class="av ${c}"><span>⚠</span><span>${t}</span></div>`).join('');
   // v1.0.7: botão na barra Dados, visível somente quando há avisos; contador e destaque quando surgem avisos novos
   const b = $('#btnAvisos'); if (!b) return;
-  const grp = b.closest('.s-group'); if (grp) { grp.hidden = !a.length; const dv = grp.previousElementSibling; if (dv && dv.classList.contains('sdiv')) dv.hidden = !a.length; }
+  const grp = b.closest('.s-group'); if (grp) { grp.hidden = !a.length && !grp.querySelector('#btnUpload,#btnClearBase'); const dv = grp.previousElementSibling; if (dv && dv.classList.contains('sdiv')) dv.hidden = grp.hidden; }
   const assin = a.map(x => x[1].replace(/<[^>]+>/g, '')).join('|');
   b.hidden = !a.length; $('#avBadge').textContent = a.length > 9 ? '9+' : a.length || '';
   const ocultos = document.body.classList.contains('gr-avisos-ocultos');
@@ -1889,7 +1965,7 @@ function exportar(id, fmt) {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(rows); ws['!cols'] = st.cols.map(c => ({ wch: Math.min(60, Math.max(10, c.t.length + 2, ...rows.slice(0, 200).map(r => String(r[c.t] ?? '').length * .9))) }));
       XLSX.utils.book_append_sheet(wb, ws, titulo.slice(0, 31).replace(/[\\\/?*\[\]:]/g, ' '));
-      const meta = XLSX.utils.aoa_to_sheet([['CONFIDENCIAL - USO INTERNO OURO SAFRA'], ['Painel', APP.nome + ' v' + APP.versao], ['Relatório', titulo], ['Emitido por', nomeUsuario()], ['Emitido em', stamp.toLocaleString('pt-BR')], ['Filtros', filtrosTexto()], ['Base Checklist', BASES.checklist ? `${BASES.checklist.nome} (SHA-256 ${BASES.checklist.hash})` : '-'], ['Base SGI', BASES.sgi ? `${BASES.sgi.nome} (SHA-256 ${BASES.sgi.hash})` : '-'], ['Demonstração', DEMO ? 'SIM - DADOS FICTÍCIOS' : 'Não'], ['Registros', rows.length]]);
+      const meta = XLSX.utils.aoa_to_sheet([['CONFIDENCIAL - USO INTERNO OURO SAFRA'], ['Painel', APP.nome + ' v' + APP.versao], ['Relatório', titulo], ['Emitido por', nomeUsuario()], ['Emitido em', stamp.toLocaleString('pt-BR')], ['Filtros', filtrosTexto()], ['Base Checklist', BASES.checklist ? `${BASES.checklist.nome} (SHA-256 ${BASES.checklist.hash})` : '-'], ['Base SGI', BASES.sgi ? `${BASES.sgi.nome} (SHA-256 ${BASES.sgi.hash})` : '-'], ['Demonstração', DEMO ? 'SIM - DADOS FICTÍCIOS' : 'Não'], ['Simulação (Excel)', SIMUL ? 'SIM - ' + SIMUL.arqs.map(a => a.nome).join(', ') : 'Não'], ['Registros', rows.length]]);
       meta['!cols'] = [{ wch: 18 }, { wch: 110 }];
       XLSX.utils.book_append_sheet(wb, meta, 'Rastreabilidade');
       XLSX.writeFile(wb, nomeArq + '.xlsx');
@@ -1955,7 +2031,7 @@ function render() {
   $$('.pg-empty').forEach(e => e.remove()); $$('.page.nodata').forEach(p => p.classList.remove('nodata'));
   if (!CK.length && !SGI.length && PAGE !== 11 && PAGE !== 12 && PAGE !== 14) {
     pg.classList.add('nodata');
-    pg.insertAdjacentHTML('afterbegin', `<div class="pg-empty"><div class="empty-base"><h2>Nenhum dado recebido do banco</h2><p>As views do Checklist e dos tickets (MySQL) não retornaram dados nesta abertura. Recarregue a página; se persistir, acione a TI responsável pela integração.</p>
+    pg.insertAdjacentHTML('afterbegin', `<div class="pg-empty"><div class="empty-base"><h2>Nenhum dado recebido do banco</h2><p>As views do Checklist e dos tickets (MySQL) não retornaram dados nesta abertura. Recarregue a página; se persistir, acione a TI responsável pela integração. Para simulação, use <b>Carregar base</b> na barra Dados (Excel com as abas Checklist e Tickets).</p>
       <div class="mbtns" style="justify-content:center"><button class="btn" data-cmd="sync">⟳ Atualizar bases</button><button class="btn alt" data-cmd="upload">⬆ Carregar arquivos</button><button class="btn alt" data-cmd="demo">Ver com dados de demonstração</button></div></div></div>`);
     return;
   }
@@ -2312,7 +2388,7 @@ function montarSgiDeTickets() {
   if (!TKT_META || !TKT_META.ok) return false;
   const comTerc = TKT.filter(s => s.terc);
   const rows = comTerc.map(s => ({ id: s.id, terc: s.terc, titulo: s.titulo, status: s.statusTxt, resp: s.resp === '(sem responsável)' ? '' : s.resp,
-    unidade: s.servico2 === '(não informado)' ? '' : s.servico2, processo: '', dtAb: s.dtAb, prazo: s.prazo, dtConc: s.dtConc }));
+    unidade: s.servico2 === '(não informado)' ? '' : s.servico2, processo: '', aval: s.aval || '', dtAb: s.dtAb, prazo: s.prazo, dtConc: s.dtConc }));
   const prep = prepSGI(rows, CFG.tickets.fonte);
   // Status pela mesma regra da aba Tickets (Novo/Aguardando/Em atendimento/Parado/Resolvido/Fechado/Cancelado)
   prep.rows.forEach((s, i) => { s.stN = comTerc[i].stN || s.stN; s.ticket = true; });
@@ -2378,7 +2454,7 @@ function prepTicketsView(linhas) {
       resp: txt(m.RESPONSAVEL) || '(sem responsável)', solicitante: txt(m.SOLICITANTE) || '(não informado)',
       setor: txt(m.SETOR) || '(não informado)', servico: txt(m.SERVICO) || '(não informado)', servico2: txt(m.SERVICO2) || '(não informado)',
       urgencia: txt(m.URGENCIA) || '(não informada)', ocorrencia: txt(m.OCORRENCIA), complexidade: txt(m.COMPLEXIDADE),
-      score: m.SCORE == null || m.SCORE === '' ? null : (Number(String(m.SCORE).replace(',', '.')) || null), terc: codigo(m.TERCEIRO),
+      score: m.SCORE == null || m.SCORE === '' ? null : (Number(String(m.SCORE).replace(',', '.')) || null), terc: codigo(m.TERCEIRO ?? m.TERCEIROS), aval: codigo(m.CODAVALIACAO ?? m.CODIGODAAVALIACAO ?? m.IDAVALIACAO ?? m.AVALIACAO),
       dtAb: tkData(m.DTCRIACAO), prazo: tkData(m.PREVSOLUCAO), dtConc: tkData(m.DTRESOLVIDO), ultAcao: tkData(m.ULTIMAACAO)
     };
     if (!s.stN) s.stN = s.dtConc != null ? 'Concluído' : 'Aberto';
@@ -2432,8 +2508,23 @@ async function carregarTicketsView(origem) {
 function fTKT() {
   return TKT.filter(s => passPeriodo(s.dtAb) && (!F.resp || s.resp === F.resp) && (!F.sit || s.sit === F.sit) && Object.keys(TKF).every(k => !TKF[k] || s[k] === TKF[k]));
 }
+// TERCEIRO: códigos dos itens do Checklist informados no ticket, com o resultado da conciliação de cada código
+const COD_TERC = { conciliado: ['Conciliado com achado', 's-ok'], naoNc: ['Item não está “Não conforme”', 's-conclate'], outraAud: ['Não conforme em outra auditoria/unidade', 's-warn'], inexistente: ['Código não encontrado no Checklist', 's-venc'] };
+function tercDoTicket(t) {
+  const s = SGI.find(x => x.id === t.id), cods = String(t.terc || '').split(/[;,|\/\s]+/).map(codigo).filter(Boolean);
+  const idx = TERC_IDX || (TERC_IDX = groupBy(CK.filter(r => r.codItem), r => r.codItem));
+  const lig = s ? new Set(s.cks.filter(r => r.cls === 'NC').map(r => r.codItem)) : new Set();
+  return { s, itens: cods.map(c => { const rs = idx.get(c) || [], naAud = s && s.ck ? rs.filter(r => r.aval === s.ck.aval) : [];
+    const st = lig.has(c) && s.match !== 'item-nao-nc' ? 'conciliado' : naAud.length ? (naAud.some(r => r.cls === 'NC') ? 'conciliado' : 'naoNc') : rs.some(r => r.cls === 'NC') ? 'outraAud' : rs.length ? 'naoNc' : 'inexistente';
+    const r0 = naAud[0]; return { c, st, resp: r0 ? (r0.resp || '(sem resposta)') : '' }; }) };
+}
+let TERC_IDX = null;
 const COLS_TKT = () => [
   { k: 'id', t: 'Ticket', v: s => s.id, nw: 1 },
+  { k: 'terc', t: 'Terceiro', v: s => s.terc || '', sv: s => s.terc ? 0 : 1,
+    h: s => { if (!s.terc) return '<span class="muted">—</span>'; const T = tercDoTicket(s); return T.itens.map(i => `<span class="badge ${COD_TERC[i.st][1]}" title="${esc(COD_TERC[i.st][0] + (i.resp ? ' · resposta: ' + i.resp : ''))}">${esc(i.c)}</span>`).join(' '); }, x: s => s.terc || '' },
+  { k: 'vinc', t: 'Avaliação / unidade vinculada', v: s => { const T = s.terc ? tercDoTicket(s) : null; return T && T.s && T.s.ck ? T.s.ck.aval + ' · ' + T.s.ck.unidade : ''; },
+    h: s => { const T = s.terc ? tercDoTicket(s) : null; if (!T) return ''; if (!T.s || !T.s.ck) return '<span class="badge s-venc">Sem vínculo</span>'; return `<b>${esc(T.s.ck.aval)}</b><span class="muted">${esc(T.s.ck.unidade)} · ${fmtD(T.s.ck.dtini)}</span>${T.s.match === 'ambiguo' ? ' <span class="badge s-avenc" title="' + esc(T.s.obsVinc) + '">ambíguo</span>' : ''}`; } },
   { k: 'titulo', t: 'Assunto', v: s => s.titulo, h: s => `${esc(s.titulo)}${s.justificativa && norm(s.justificativa) !== norm(s.statusTxt) ? `<span class="muted">Justificativa: ${esc(s.justificativa)}</span>` : ''}`, x: s => s.titulo },
   { k: 'servico2', t: 'Serviço', v: s => s.servico2, h: s => `${esc(s.servico2)}<span class="muted">${esc(s.servico)}</span>`, x: s => s.servico + ' / ' + s.servico2 },
   { k: 'resp', t: 'Responsável', v: s => s.resp },
@@ -2455,6 +2546,7 @@ function tkFonteHtml() {
     ${naoAplic ? `<div style="margin-top:6px">Os filtros de região, UF, tipo, unidade, processo e situação do achado não se aplicam a esta aba (a view não traz esses campos).</div>` : ''}`;
 }
 function pTickets() {
+  TERC_IDX = null;
   $('#tkFonte').innerHTML = tkFonteHtml();
   if (!TKT_META || !TKT_META.ok || !TKT.length) {
     const msg = TKT_META && !TKT_META.ok ? TKT_META.msg : 'A view não retornou tickets.';
@@ -2592,7 +2684,7 @@ function pRanking(X) {
 }
 
 /* ---------- 9 · Conciliação ---------- */
-const MATCH = { 'sem-avaliacao': ['Código no cadastro, sem auditoria carregada', 's-noprazo'], vinculado: ['Vinculado', 's-ok'], ambiguo: ['Ambíguo', 's-avenc'], orfao: ['Código não encontrado no Checklist', 's-venc'], 'sem-chave': ['TERCEIROS vazio', 's-gap'], 'item-nao-nc': ['Item não está como “Não conforme”', 's-warn'] };
+const MATCH = { 'outra-unidade': ['Código de outra unidade', 's-warn'], 'sem-avaliacao': ['Código no cadastro, sem auditoria carregada', 's-noprazo'], vinculado: ['Vinculado', 's-ok'], ambiguo: ['Ambíguo', 's-avenc'], orfao: ['Código não encontrado no Checklist', 's-venc'], 'sem-chave': ['TERCEIROS vazio', 's-gap'], 'item-nao-nc': ['Item não está como “Não conforme”', 's-warn'] };
 // ===== Conciliação SGI × Checklist por item (v1.1.0) =====
 // Um chamado pode contemplar vários itens: TERCEIROS é separado (; , | / espaço) e cada código é conciliado individualmente.
 const INC = [
@@ -2608,9 +2700,11 @@ function conciliacao(X) {
   sgi.forEach(s => {
     const lig = new Set(s.cks.filter(r => r.cls === 'NC').map(r => r.codItem));
     s.codSt = s.tercs.map(c => { let st;
+      const rs = idx.get(c) || [], naAud = s.ck ? rs.filter(r => r.aval === s.ck.aval) : [];
       if (lig.has(c) && s.match !== 'item-nao-nc') st = 'conciliado';
-      else { const rs = idx.get(c) || []; st = rs.some(r => r.cls === 'NC') ? 'outraAud' : rs.length ? 'naoNc' : catIdx.has(c) ? 'semAud' : 'inexistente'; }
-      const o = { s, cod: c, st, ck: (idx.get(c) || [])[0] || null }; codigos.push(o); return st; });
+      else if (naAud.length) st = naAud.some(r => r.cls === 'NC') ? 'conciliado' : 'naoNc';
+      else st = rs.some(r => r.cls === 'NC') ? 'outraAud' : rs.length ? 'naoNc' : catIdx.has(c) ? 'semAud' : 'inexistente';
+      const o = { s, cod: c, st, ck: (s.ck ? (idx.get(c) || []).find(r => r.aval === s.ck.aval) : null) || (idx.get(c) || [])[0] || null }; codigos.push(o); return st; });
     s.nConc = s.codSt.filter(x => x === 'conciliado').length;
     s.conc = !s.tercs.length ? 'semChave' : s.nConc === s.tercs.length ? 'total' : s.nConc ? 'parcial' : 'nenhum';
   });
@@ -2665,9 +2759,10 @@ function pConc(X) {
   $('#coMapa').innerHTML = linhas.length ? `<thead><tr><th class="rh">Unidade</th>${tipos.map(t => `<th><i class="mi" style="background:${t[2]}"></i>${esc(t[1])}</th>`).join('')}<th class="tot">Total</th></tr></thead><tbody>${linhas.map(l => `<tr><td class="rl" data-filter="unidade:${esc(l.u)}" style="cursor:pointer">${esc(l.u)}</td>${tipos.map(t => { const v = l.xs.filter(x => x[0] === t[0]).length; const [bg, fg] = cor(v); return v ? `<td style="background:${bg};color:${fg};cursor:default" title="${esc(l.u)} · ${esc(t[1])}">${fmtN(v)}</td>` : '<td class="nd" style="cursor:default">—</td>'; }).join('')}<td class="tot"><b>${fmtN(l.xs.length)}</b></td></tr>`).join('')}</tbody><tfoot><tr><td class="rl"><b>Total</b></td>${tipos.map(t => `<td class="tot"><b>${fmtN(C.inc.filter(x => x[0] === t[0]).length)}</b></td>`).join('')}<td class="tot"><b>${fmtN(C.inc.length)}</b></td></tr></tfoot>` : `<tbody><tr><td><div class="empty">Nenhuma inconsistência entre SGI e Checklist no filtro. ✓</div></td></tr></tbody>`;
   const CONC = { total: ['Total', 's-ok'], parcial: ['Parcial', 's-avenc'], nenhum: ['Nenhum item', 's-venc'], semChave: ['Sem TERCEIROS', 's-gap'] };
   tabela($('#coTk'), 'concTk', [
-    { k: 'id', t: 'Nº SGI', v: s => s.id, nw: 1 }, { k: 'terc', t: 'TERCEIROS', v: s => s.terc || '(vazio)', h: s => s.tercs.length ? s.tercs.map((c, i) => `<span class="badge ${COD_ST[s.codSt[i]][1]}" title="${esc(COD_ST[s.codSt[i]][0])}">${esc(c)}</span>`).join(' ') : '(vazio)' },
+    { k: 'id', t: 'Ticket', v: s => s.id, nw: 1 }, { k: 'terc', t: 'Terceiro', v: s => s.terc || '(vazio)', h: s => s.tercs.length ? s.tercs.map((c, i) => `<span class="badge ${COD_ST[s.codSt[i]][1]}" title="${esc(COD_ST[s.codSt[i]][0])}">${esc(c)}</span>`).join(' ') : '(vazio)' },
     { k: 'nItens', t: 'Itens', v: s => s.tercs.length, num: 1 }, { k: 'nConc', t: 'Conciliados', v: s => s.nConc, num: 1 },
     { k: 'conc', t: 'Conciliação', v: s => CONC[s.conc][0], sv: s => ['nenhum', 'semChave', 'parcial', 'total'].indexOf(s.conc), h: s => badge(CONC[s.conc][0], CONC[s.conc][1]) },
+    { k: 'aval', t: 'Avaliação vinculada', v: s => s.ck ? s.ck.aval : '', h: s => s.ck ? `<b>${esc(s.ck.aval)}</b><span class="muted">${fmtD(s.ck.dtini)}</span>` : '—', nw: 1 },
     { k: 'unidade', t: 'Unidade', v: s => s.unidade }, { k: 'resp', t: 'Responsável', v: s => s.resp },
     { k: 'dtAb', t: 'Abertura', v: s => s.dtAb, txt: s => fmtD(s.dtAb), h: s => fmtD(s.dtAb), x: s => fmtD(s.dtAb), nw: 1 }, { k: 'sit', t: 'Situação', v: s => SIT[s.sit].nome, h: sitBadge }
   ], sgi, { titulo: 'Conciliação por chamado', sort: 'conc', dir: 1 });
@@ -2869,6 +2964,7 @@ function gerarDemo() {
   return { ck, sgi };
 }
 async function carregarDemo() {
+  if (CFG.ui.somenteBanco) { toast('Os dados deste painel vêm exclusivamente do banco de dados (MySQL).'); return false; }
   const { ck, sgi } = gerarDemo();
   CK = prepCK(ck, 'Demonstração').rows; SGI = prepSGI(sgi, 'Demonstração').rows; DEMO = true;
   const meta = (tipo, n) => ({ tipo, nome: 'Demonstração (dados fictícios)', tamanho: null, modificado: Date.now(), hash: '-', aba: '-', abas: 1, linhasLidas: n, linhas: n, rejeitadas: 0, mapa: Object.fromEntries(Object.keys(COLS[tipo].campos).map(k => [k, COLS[tipo].campos[k][0]])), faltaRec: [], origem: 'Gerada pelo painel', em: Date.now(), por: nomeUsuario() });
@@ -2901,12 +2997,24 @@ window.addEventListener('afterprint', () => { $('#osPdfDate').textContent = ''; 
 // Ctrl+P também é registrado
 window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && PAGE) { e.preventDefault(); imprimir(); } });
 
+/* Modo somente banco (v1.2.2): remove do navegador qualquer resíduo de cargas anteriores (Excel, SharePoint, demonstração)
+   para que nada se misture com as views do MySQL. O registro de operações (Controle de Dados) é preservado. */
+async function limparResiduos() {
+  const rem = [];
+  try { const c = await idbGet(CACHE_KEY); if (c) { await idbDel(CACHE_KEY); rem.push(`cache de bases (${fmtN((c.ck || []).length)} itens de checklist, ${fmtN((c.sgi || []).length)} registros SGI${c.demo ? ', demonstração' : ''})`); } } catch (e) { }
+  try { if (await idbGet(HANDLE_KEY)) { await idbDel(HANDLE_KEY); rem.push('pasta sincronizada vinculada'); } } catch (e) { }
+  try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^ourosafra\.risco\.mapa\./.test(k)) ks.push(k); } ks.forEach(k => localStorage.removeItem(k)); if (ks.length) rem.push(`${ks.length} mapeamento(s) de colunas`); } catch (e) { }
+  CK = []; SGI = []; CAT = []; BASES = { checklist: null, sgi: null, catalogo: null }; DEMO = false; FONTE_SGI = null;
+  if (rem.length) logAdd({ acao: 'Exclusão', operacao: 'Limpeza de resíduos de cargas anteriores (modo somente banco)', obs: rem.join(' · ') });
+  return rem;
+}
 (async function init() {
   $('#fVer').textContent = APP.versao;
   window.renderUser();
   distribuirFontes();
   (CFG.ui.botoesDadosOcultos || []).forEach(id => { const el = document.getElementById(id); if (el) el.remove(); });
   (CFG.ui.abasOcultas || []).forEach(n => { const t = document.querySelector(`#tabs .tab[data-go="${n}"]`); if (t) t.remove(); });
+  const limpos = CFG.ui.somenteBanco ? await limparResiduos() : [];
   const ok = await restaurarCache();
   const ckv = await carregarChecklistView('Abertura do painel');
   await carregarTicketsView('Abertura do painel');
@@ -2914,6 +3022,7 @@ window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.
   if (ckv || sgv) relacionar();
   renderFiltros(); renderBaseInfo(); renderHome();
   if (ckv) toast(`Checklist lido da view ${CFG.checklistView.fonte}: ${fmtN(uniq(CK.map(r => r.aval)).length)} avaliação(ões), ${fmtN(CK.length)} item(ns).`);
+  if (limpos.length) console.info('[Painel] Resíduos removidos do navegador: ' + limpos.join(' · '));
   else if (ok) toast(`Bases restauradas deste navegador (${fmtDH(Math.max(BASES.checklist?.em || 0, BASES.sgi?.em || 0))}). Use Atualizar bases para ler a versão mais recente.`);
   const m = location.hash.match(/^#p(\d+)$/); go(m && ORDEM.includes(+m[1]) ? +m[1] : 1);
   if (!sessionStorage.getItem('gr.acesso')) { sessionStorage.setItem('gr.acesso', '1'); logAdd({ acao: 'Acesso', operacao: 'Abertura do painel', obs: location.protocol + ' · ' + navigator.userAgent.slice(0, 80) }); }
