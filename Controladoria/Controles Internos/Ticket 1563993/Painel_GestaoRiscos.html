@@ -2,6 +2,8 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
+     v1.4.4 (08/12/2026): chamada à API de evidências separada em módulo JavaScript (evidencias_api.js -> window.GR_EVIDENCIAS),
+     para a área de JavaScript da aplicação. O HTML fica com a tela e usa o módulo no clique em Ficha; sem o módulo, mostra aviso.
      v1.4.3 (08/12/2026): ficha do achado busca as evidências na API sgi-api.ourosafra.com.br (GET /checklist/evaluations/images
      ?evaluationId=). Uma chamada por avaliação; a resposta fica em memória e atende os demais itens da mesma avaliação até
      a validade dos links assinados. Botão Ficha na coluna Evidências da tabela Achados e evidências. Configuração em CFG.evidenciasApi.
@@ -1059,7 +1061,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.4.3', data: '08/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.4.4', data: '08/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -1077,15 +1079,7 @@ const CFG = {
   // Checklist pela view: códigos de status do Checklist Fácil e checklists fora do escopo (comparação sem acento, em maiúsculas)
   checklistView: { fonte: 'dw_os.vw_checklist', status: { 6: 'Concluído' }, excluirChecklists: [/RELATORIO DIARIO DE OBRA/] },
   // Interface (v1.1.0): abas ocultas temporariamente e botões da barra Dados removidos (integração MySQL)
-  // v1.4.3: evidências da ficha do achado por API (GET). {avaliacao} é trocado pelo código da avaliação.
-  // simular: true = contingência/homologação: não chama a rede; gera imagens de teste no mesmo formato da API (zones[].items[].images[]).
-  // NÃO colocar token, senha ou chave em headers: o código do HTML é visível no navegador. Preferir endpoint no mesmo domínio do Orion.
-  evidenciasApi: {
-    ativo: true, simular: false,
-    url: 'https://sgi-api.ourosafra.com.br/checklist/evaluations/images?evaluationId={avaliacao}',
-    timeoutMs: 20000, credenciais: 'same-origin', headers: {},
-    validadeMin: 300, margemExpiraMin: 10   // cache máx. 5 h; renova 10 min antes do vencimento dos links assinados (X-Amz-Expires)
-  },
+  // v1.4.4: a configuração da API de evidências fica no módulo JavaScript separado (window.GR_EVIDENCIAS.config).
   ui: { abasOcultas: [10, 12], botoesDadosOcultos: ['btnSync', 'btnShare'], somenteBanco: true },
   pesosIGU: { conf: 0.4, pont: 0.3, reinc: 0.2, cob: 0.1 },
   pesosIDG: { pont: 0.5, backlog: 0.3, efic: 0.2 },
@@ -2390,99 +2384,43 @@ function galeria(r, eager) {
       <figcaption>Foto ${i + 1} · ${esc(arq)}<br><a href="${esc(u)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Abrir imagem original</a></figcaption></figure>`; }).join('')}</div>`;
 }
 function decodeURIComponentSeguro(t) { let o = String(t || ''); for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(o); if (d === o) break; o = d; } catch (e) { break; } } return o; }
-/* =================== EVIDÊNCIAS VIA API (v1.4.3) =================== */
-// Uma chamada GET por avaliação. A resposta (todas as zonas/itens) fica em memória (EVAPI) e é reutilizada pelos
-// demais itens da mesma avaliação. Cliques simultâneos aproveitam a mesma chamada em andamento.
-// Os links vêm assinados e expiram (X-Amz-Expires): não são gravados em localStorage/sessionStorage nem copiados para o SGI.
-const EVAPI = new Map();
-let EVAPI_CHAMADAS = 0;
-const evApiOk = e => !!e && e.st === 'ok' && Date.now() < e.expira;
-function evApiUrl(aval) { return String(CFG.evidenciasApi.url || '').replace(/\{avaliacao\}/g, encodeURIComponent(aval)); }
-function evApiLinks(l) {
-  const sim = !!CFG.evidenciasApi.simular;
-  return uniq((Array.isArray(l) ? l : []).map(u => String(u || '').trim()).filter(u => /^https:\/\//i.test(u) || (sim && /^data:image\//i.test(u))));
-}
-function evApiExpira(urls) {
-  const c = CFG.evidenciasApi; let fim = Date.now() + (c.validadeMin || 300) * 60000;
-  urls.forEach(u => { try {
-    const q = new URL(u).searchParams, d = q.get('X-Amz-Date'), ex = Number(q.get('X-Amz-Expires'));
-    if (d && ex) { const t = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8), +d.slice(9, 11), +d.slice(11, 13), +d.slice(13, 15)) + ex * 1000; if (t < fim) fim = t; }
-  } catch (x) { } });
-  return fim - (c.margemExpiraMin || 0) * 60000;
-}
-function evApiNormaliza(j, aval) {
-  if (!j || typeof j !== 'object' || !(Array.isArray(j.zones) || Array.isArray(j.items))) throw new Error('Resposta da API fora do formato esperado (zones[].items[].images[]).');
-  if (j.evaluationId != null && codigo(j.evaluationId) !== codigo(aval)) throw new Error(`A API devolveu a avaliação ${j.evaluationId}, diferente da solicitada (${aval}).`);
-  const porItem = new Map();
-  const add = it => { const id = codigo(it && (it.itemId ?? it.id)); const l = evApiLinks(it && it.images); if (id && l.length) porItem.set(id, uniq((porItem.get(id) || []).concat(l))); };
-  (j.zones || []).forEach(z => (z && z.items || []).forEach(add)); (j.items || []).forEach(add);
-  const gerais = evApiLinks(j.images), todas = [...porItem.values()].flat().concat(gerais);
-  return { porItem, gerais, total: todas.length, itens: porItem.size, expira: evApiExpira(todas) };
-}
-// Modo simulado: mesmo formato da API, com imagens SVG geradas a partir dos itens da avaliação carregados no painel
-function evApiSimulada(aval) {
-  const rs = CK.filter(r => codigo(r.aval) === aval), zonas = new Map();
-  rs.forEach(r => { const id = codigo(r.codItem); if (!id) return; const z = r.zona || 'Sem área';
-    if (!zonas.has(z)) zonas.set(z, new Map()); if (zonas.get(z).has(id)) return;
-    const n = Number(id.slice(-1)) % 4; // 0 a 3 fotos por item (alguns ficam sem foto, para testar o aviso)
-    zonas.get(z).set(id, { itemId: Number(id), name: r.item, images: Array.from({ length: n }, (_, i) => {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="#EADFC4"/><rect x="10" y="10" width="460" height="280" fill="none" stroke="#B07A00" stroke-width="3" stroke-dasharray="10 6"/><text x="240" y="120" font-family="Arial" font-size="22" text-anchor="middle" fill="#6B5E52">IMAGEM DE TESTE ${i + 1}/${n}</text><text x="240" y="160" font-family="Arial" font-size="17" text-anchor="middle" fill="#6B5E52">Avaliação ${aval}</text><text x="240" y="190" font-family="Arial" font-size="17" text-anchor="middle" fill="#6B5E52">Item ${id}</text></svg>`;
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }) });
-  });
-  return { evaluationId: Number(aval), images: [], zones: [...zonas].map(([name, m], i) => ({ categoryId: i + 1, name, items: [...m.values()] })) };
-}
-async function evApiBusca(aval) {
-  const c = CFG.evidenciasApi; EVAPI_CHAMADAS++;
-  if (c.simular) { await new Promise(ok => setTimeout(ok, 600)); return evApiSimulada(aval); }
-  const url = evApiUrl(aval);
-  if (!/^(https:\/\/|\/)/i.test(url)) throw new Error('Endpoint da API não configurado (CFG.evidenciasApi.url).');
-  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), c.timeoutMs || 20000);
-  try {
-    const resp = await fetch(url, { method: 'GET', headers: Object.assign({ Accept: 'application/json' }, c.headers || {}), credentials: c.credenciais || 'same-origin', cache: 'no-store', signal: ctl.signal });
-    if (!resp.ok) throw new Error(`A API respondeu HTTP ${resp.status}${resp.statusText ? ' ' + resp.statusText : ''}.`);
-    try { return await resp.json(); } catch (x) { throw new Error('A API não devolveu um JSON válido.'); }
-  } catch (e) {
-    if (e && e.name === 'AbortError') throw new Error(`Tempo de resposta esgotado (${Math.round((c.timeoutMs || 20000) / 1000)} s).`);
-    if (e instanceof TypeError) throw new Error('Falha de rede ou bloqueio de CORS/CSP ao chamar a API.');
-    throw e;
-  } finally { clearTimeout(tm); }
-}
-// Busca (ou reaproveita) as evidências da avaliação. forcar = ignora o cache.
-function evidenciasDaAvaliacao(aval, forcar) {
-  const k = codigo(aval); const at = EVAPI.get(k);
-  if (at && !forcar) { if (at.st === 'carregando') return at.p; if (evApiOk(at)) { at.reuso = (at.reuso || 0) + 1; return Promise.resolve(at); } }
-  const e = { st: 'carregando', aval: k, reuso: 0 }; EVAPI.set(k, e); const t0 = performance.now();
-  e.p = evApiBusca(k).then(j => {
-    Object.assign(e, evApiNormaliza(j, k), { st: 'ok', ts: Date.now(), ms: Math.round(performance.now() - t0) });
-    logAdd({ acao: 'Consulta', operacao: 'API de evidências (ficha do achado)', obs: `Avaliação ${k} · ${e.total} imagem(ns) em ${e.itens} item(ns) · ${e.ms} ms${CFG.evidenciasApi.simular ? ' · simulado' : ''}` });
-    return e;
-  }).catch(err => {
-    Object.assign(e, { st: 'erro', erro: String(err && err.message || err), ts: Date.now() });
-    logAdd({ acao: 'Consulta', operacao: 'API de evidências (ficha do achado) com erro', obs: `Avaliação ${k} · ${e.erro}` });
-    throw err;
-  });
-  return e.p;
-}
+/* =================== EVIDÊNCIAS VIA API — interface (v1.4.4) =================== */
+// A chamada à API, o cache por avaliação e a configuração ficam no módulo JavaScript separado
+// (evidencias_api.js -> window.GR_EVIDENCIAS). O módulo é procurado no clique, então a ordem de carga não importa.
+// Sem o módulo, a ficha mostra só as imagens da view e um aviso.
+const evMod = () => (window.GR_EVIDENCIAS && typeof window.GR_EVIDENCIAS.buscar === 'function') ? window.GR_EVIDENCIAS : null;
+const evCacheDe = r => { const m = evMod(); return m ? m.emCache(codigo(r.aval)) : null; };
 // Fotos do item = links da view (coluna Imagens, se houver) + fotos do item devolvidas pela API
-function fotosFicha(r, e) { return uniq((r.img || []).concat(evApiOk(e) ? (e.porItem.get(codigo(r.codItem)) || []) : [])); }
+function fotosFicha(r, e) { return uniq((r.img || []).concat(e && e.porItem ? (e.porItem.get(codigo(r.codItem)) || []) : [])); }
 const hm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 async function carregarEvidenciasFicha(r, k, forcar) {
   const box = $('#fiEv'), tit = $('#fiEvTit'); if (!box) return;
   const mesmaFicha = () => $('#modal').classList.contains('on') && ($('#mbox .ev-ficha') || {}).dataset?.k === k;
-  if (!CFG.evidenciasApi.ativo) { tit.textContent = `Evidências (${fmtN((r.img || []).length)})`; box.innerHTML = galeria(r); return; }
-  const aval = codigo(r.aval), emCache = !forcar && evApiOk(EVAPI.get(aval));
+  const m = evMod();
+  if (!m || !m.config.ativo) {
+    tit.textContent = `Evidências (${fmtN((r.img || []).length)})`;
+    box.innerHTML = (m ? '' : '<p class="ev-erro">Módulo de evidências (JavaScript) não carregado: exibindo apenas as imagens da view. Verifique a área de JavaScript da aplicação.</p>') + galeria(r);
+    return;
+  }
+  const aval = codigo(r.aval), emCache = !forcar && !!m.emCache(aval);
   if (!emCache) { tit.textContent = 'Evidências'; box.innerHTML = `<p class="ev-load">⏳ Buscando as evidências da avaliação ${esc(aval)}…</p>`; }
   try {
-    const e = await evidenciasDaAvaliacao(aval, forcar); if (!mesmaFicha()) return;
+    const itens = m.config.simular ? CK.filter(x => codigo(x.aval) === aval).map(x => ({ itemId: x.codItem, name: x.item, zona: x.zona })) : undefined;
+    const e = await m.buscar(aval, { forcar: !!forcar, itens });
+    if (e.origem === 'api' || e.origem === 'simulado') logAdd({ acao: 'Consulta', operacao: 'API de evidências (ficha do achado)', obs: `Avaliação ${aval} · ${e.total} imagem(ns) em ${e.itens} item(ns) · ${e.ms} ms${e.simulado ? ' · simulado' : ''} · módulo ${m.versao}` });
+    if (!mesmaFicha()) return;
     const ff = fotosFicha(r, e);
+    const orig = e.origem === 'cache' ? 'reaproveitado da memória (sem nova chamada)' : e.origem === 'compartilhado' ? 'mesma chamada já em andamento' : 'consultado agora (' + fmtN(e.ms) + ' ms)';
     tit.textContent = `Evidências (${fmtN(ff.length)})`;
     box.innerHTML = galeria(Object.assign({}, r, { img: ff }), true)
-      + `<p class="ev-fonte">Fonte: API do Checklist Fácil${CFG.evidenciasApi.simular ? ' <b>(modo simulado)</b>' : ''} · ${fmtN(e.total)} imagem(ns) em ${fmtN(e.itens)} item(ns) desta avaliação · ${emCache ? 'reaproveitado da memória (sem nova chamada)' : 'consultado agora (' + fmtN(e.ms) + ' ms)'} · válido até ${hm(e.expira)}</p>`
+      + `<p class="ev-fonte">Fonte: API do Checklist Fácil${e.simulado ? ' <b>(modo simulado)</b>' : ''} · ${fmtN(e.total)} imagem(ns) em ${fmtN(e.itens)} item(ns) desta avaliação · ${orig} · válido até ${hm(e.expira)}</p>`
       + (e.gerais.length ? `<h5 class="ev-ger">Imagens gerais da avaliação (${fmtN(e.gerais.length)})</h5>` + galeria(Object.assign({}, r, { img: e.gerais, item: 'Imagem geral da avaliação' })) : '');
   } catch (err) {
+    const msg = String(err && err.message || err);
+    logAdd({ acao: 'Consulta', operacao: 'API de evidências (ficha do achado) com erro', obs: `Avaliação ${aval} · ${msg}` });
     if (!mesmaFicha()) return;
     tit.textContent = `Evidências (${fmtN((r.img || []).length)})`;
-    box.innerHTML = `<div class="ev-erro"><b>Não foi possível buscar as evidências da avaliação ${esc(aval)}.</b><br>${esc(err && err.message || err)}<button class="btn alt sm" id="fiEvRetry">↻ Tentar novamente</button></div>` + ((r.img || []).length ? galeria(r) : '');
+    box.innerHTML = `<div class="ev-erro"><b>Não foi possível buscar as evidências da avaliação ${esc(aval)}.</b><br>${esc(msg)}<button class="btn alt sm" id="fiEvRetry">↻ Tentar novamente</button></div>` + ((r.img || []).length ? galeria(r) : '');
     $('#fiEvRetry').onclick = () => carregarEvidenciasFicha(r, k, true);
   }
 }
@@ -2499,12 +2437,12 @@ function abrirFicha(k) {
     <h4 id="fiEvTit">Evidências</h4><div id="fiEv"></div>
     <h4>Tratativa no SGI</h4>${ss.length ? `<table class="mt"><thead><tr><th>Ticket</th><th>Status</th><th>Situação</th><th>Responsável</th><th>Abertura</th><th>Previsão</th><th>Terceiro</th></tr></thead><tbody>${ss.map(s => `<tr><td><b>${esc(s.id)}</b></td><td>${esc(s.statusTxt || s.stN)}</td><td>${sitBadge(s)}</td><td>${esc(s.resp)}</td><td>${fmtD(s.dtAb)}</td><td>${fmtD(s.prazo)}</td><td>${esc(s.terc)}</td></tr>`).join('')}</tbody></table>` : '<p class="ev-sem">Nenhum chamado do SGI vinculado a este achado. Use “Copiar para o SGI” para abrir o chamado com o TERCEIRO correto.</p>'}
     ${r.comentFinal ? `<details class="ev-det"><summary>Comentários finais da avaliação</summary><p>${esc(r.comentFinal).replace(/\n/g, '<br>')}</p></details>` : ''}
-    <div class="mbtns"><button class="btn" id="fiCopia">📋 Copiar para o SGI</button><a class="btn alt" href="${esc(urlAvaliacao(r.aval))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 Abrir avaliação ${esc(r.aval)}</a>${CFG.evidenciasApi.ativo || (r.img || []).length ? '<button class="btn alt" id="fiRecarga">↻ Recarregar evidências</button>' : ''}<button class="btn alt" id="fiPrint" data-exp="1">🖨 Imprimir ficha</button><button class="btn alt" data-close>Fechar</button></div></div>`, 'wide ev-modal');
+    <div class="mbtns"><button class="btn" id="fiCopia">📋 Copiar para o SGI</button><a class="btn alt" href="${esc(urlAvaliacao(r.aval))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">🌐 Abrir avaliação ${esc(r.aval)}</a>${evMod() || (r.img || []).length ? '<button class="btn alt" id="fiRecarga">↻ Recarregar evidências</button>' : ''}<button class="btn alt" id="fiPrint" data-exp="1">🖨 Imprimir ficha</button><button class="btn alt" data-close>Fechar</button></div></div>`, 'wide ev-modal');
   carregarEvidenciasFicha(r, k);
-  const nApi = () => fotosFicha(r, EVAPI.get(codigo(r.aval))).length - (r.img || []).length;
+  const nApi = () => fotosFicha(r, evCacheDe(r)).length - (r.img || []).length;
   $('#fiCopia').onclick = async () => { const ok = await copiarTexto(textoSGI(r, nApi())); toast(ok ? 'Texto do chamado copiado. Cole no SGI e confira o campo TERCEIRO: ' + (r.codItem || '') : 'Não foi possível copiar automaticamente.'); logAdd({ acao: 'Consulta', operacao: 'Cópia do texto de chamado SGI do achado', obs: `${r.aval} · ${r.codItem} · ${r.unidade}` }); };
-  const rc = $('#fiRecarga'); if (rc) rc.onclick = () => CFG.evidenciasApi.ativo ? carregarEvidenciasFicha(r, k, true) : $$('#mbox .ev-img').forEach(im => { const u = im.getAttribute('src'); im.closest('.ev-ph').classList.remove('ko'); im.setAttribute('src', ''); im.setAttribute('src', u); });
-  $('#fiPrint').onclick = () => { closeModal(); relatorioAchados([Object.assign({}, r, { img: fotosFicha(r, EVAPI.get(codigo(r.aval))) })], `Ficha do achado · ${r.unidade} · item ${r.codItem}`, 99); };
+  const rc = $('#fiRecarga'); if (rc) rc.onclick = () => evMod() ? carregarEvidenciasFicha(r, k, true) : $$('#mbox .ev-img').forEach(im => { const u = im.getAttribute('src'); im.closest('.ev-ph').classList.remove('ko'); im.setAttribute('src', ''); im.setAttribute('src', u); });
+  $('#fiPrint').onclick = () => { closeModal(); relatorioAchados([Object.assign({}, r, { img: fotosFicha(r, evCacheDe(r)) })], `Ficha do achado · ${r.unidade} · item ${r.codItem}`, 99); };
 }
 document.addEventListener('click', e => { const f = e.target.closest('[data-ficha]'); if (f) { e.preventDefault(); abrirFicha(f.dataset.ficha); } });
 
