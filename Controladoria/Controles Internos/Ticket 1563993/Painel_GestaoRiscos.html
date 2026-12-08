@@ -2,11 +2,9 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
 <!-- Painel Central de Gestão de Riscos — Ouro Safra
-     v1.4.2-teste (08/12/2026): rota da API corrigida de /evaluations/imagens para /evaluations/images.
-     v1.4.1-teste (08/12/2026): endpoint real da API de evidências (sgi-api.ourosafra.com.br, parâmetro evaluationId); modo simulado desligado.
-     v1.4.0-teste (08/12/2026): VERSÃO DE TESTE. Ficha do achado busca as evidências por API (GET) usando o código da avaliação.
-     Uma chamada por avaliação; a resposta fica em memória e serve aos demais itens da mesma avaliação (sem nova chamada)
-     até expirar a validade dos links assinados. Endpoint fictício e modo simulado ativos (CFG.evidenciasApi).
+     v1.4.3 (08/12/2026): ficha do achado busca as evidências na API sgi-api.ourosafra.com.br (GET /checklist/evaluations/images
+     ?evaluationId=). Uma chamada por avaliação; a resposta fica em memória e atende os demais itens da mesma avaliação até
+     a validade dos links assinados. Botão Ficha na coluna Evidências da tabela Achados e evidências. Configuração em CFG.evidenciasApi.
      v1.3.2 (08/12/2026): indicadores do topo da aba Achados convertidos em cartões no padrão do painel.
      v1.3.1 (08/12/2026): painel “Achados e evidências” movido para o final da aba Achados.
      v1.3.0 (08/12/2026): aba Achados com “Achados e evidências”: dados da auditoria por achado, links das fotos (coluna Imagens,
@@ -1061,7 +1059,7 @@ if(xr(e,"index.xml"))throw new Error("Unsupported NUMBERS 09 file");throw new Er
    Princípios: somente leitura das bases de origem; todo cálculo documentado no Memorial;
    toda carga, exportação, impressão e exclusão registrada no Controle de Dados (cadeia SHA-256).
    ===================================================================================== */
-const APP = { versao: '1.4.2-teste', data: '08/12/2026', nome: 'Painel de Gestão de Riscos' };
+const APP = { versao: '1.4.3', data: '08/12/2026', nome: 'Painel de Gestão de Riscos' };
 
 /* =================== CONFIGURAÇÃO (alterações somente por versão controlada) =================== */
 const CFG = {
@@ -1079,8 +1077,8 @@ const CFG = {
   // Checklist pela view: códigos de status do Checklist Fácil e checklists fora do escopo (comparação sem acento, em maiúsculas)
   checklistView: { fonte: 'dw_os.vw_checklist', status: { 6: 'Concluído' }, excluirChecklists: [/RELATORIO DIARIO DE OBRA/] },
   // Interface (v1.1.0): abas ocultas temporariamente e botões da barra Dados removidos (integração MySQL)
-  // v1.4.0-teste: evidências da ficha do achado por API (GET). {avaliacao} é trocado pelo código da avaliação.
-  // simular: true = não chama a rede; gera imagens de teste no mesmo formato da API (zones[].items[].images[]).
+  // v1.4.3: evidências da ficha do achado por API (GET). {avaliacao} é trocado pelo código da avaliação.
+  // simular: true = contingência/homologação: não chama a rede; gera imagens de teste no mesmo formato da API (zones[].items[].images[]).
   // NÃO colocar token, senha ou chave em headers: o código do HTML é visível no navegador. Preferir endpoint no mesmo domínio do Orion.
   evidenciasApi: {
     ativo: true, simular: false,
@@ -2347,8 +2345,8 @@ function pEvidencias(X) {
   $$('#evFil button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === EV.fil)));
   const rows = base.filter(r => EV.fil === 'com' ? (r.img || []).length : EV.fil === 'sem' ? !(r.img || []).length : EV.fil === 'semsgi' ? !(r.sgis || []).length : true);
   tabela($('#acEv'), 'acEv', [
-    { k: 'ficha', t: '', v: () => '', noexp: 1, h: r => `<button class="btn alt sm ev-fb" data-ficha="${esc(chaveAch(r))}" title="Abrir ficha do achado">📄 Ficha</button>` },
-    { k: 'fotos', t: 'Evidências', v: r => (r.img || []).length, sv: r => (r.img || []).length, h: r => `<div class="ev-cel"><b>${fmtN((r.img || []).length)} foto(s)</b>${evLinks(r)}</div>`, x: r => (r.img || []).join(' ') },
+    // v1.4.3: o botão Ficha (que carrega as imagens pela API) fica na coluna Evidências, no lugar do texto
+    { k: 'fotos', t: 'Evidências', v: r => (r.img || []).length, sv: r => (r.img || []).length, h: r => `<button class="btn alt sm ev-fb" data-ficha="${esc(chaveAch(r))}" title="Abrir ficha do achado e carregar as evidências">📄 Ficha</button>`, x: r => (r.img || []).join(' ') },
     { k: 'aval', t: 'Avaliação', v: r => r.aval, nw: 1, h: r => `<a href="${esc(urlAvaliacao(r.aval))}" target="_blank" rel="noopener noreferrer" title="Abrir avaliação no Checklist Fácil">${esc(r.aval)}</a>`, x: r => r.aval },
     { k: 'dtini', t: 'Data', v: r => r.dtini, txt: r => fmtD(r.dtini), h: r => fmtD(r.dtini), x: r => fmtD(r.dtini), nw: 1 },
     { k: 'unidade', t: 'Unidade', v: r => r.unidade },
@@ -2392,7 +2390,7 @@ function galeria(r, eager) {
       <figcaption>Foto ${i + 1} · ${esc(arq)}<br><a href="${esc(u)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Abrir imagem original</a></figcaption></figure>`; }).join('')}</div>`;
 }
 function decodeURIComponentSeguro(t) { let o = String(t || ''); for (let i = 0; i < 3; i++) { try { const d = decodeURIComponent(o); if (d === o) break; o = d; } catch (e) { break; } } return o; }
-/* =================== EVIDÊNCIAS VIA API (v1.4.0-teste) =================== */
+/* =================== EVIDÊNCIAS VIA API (v1.4.3) =================== */
 // Uma chamada GET por avaliação. A resposta (todas as zonas/itens) fica em memória (EVAPI) e é reutilizada pelos
 // demais itens da mesma avaliação. Cliques simultâneos aproveitam a mesma chamada em andamento.
 // Os links vêm assinados e expiram (X-Amz-Expires): não são gravados em localStorage/sessionStorage nem copiados para o SGI.
