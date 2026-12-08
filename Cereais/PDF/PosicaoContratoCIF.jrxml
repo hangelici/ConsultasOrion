@@ -23,54 +23,19 @@
 	<style name="infos" style="fonte_padrão" fontSize="9"/>
 	<style name="card_verde" forecolor="#FFFFFF" backcolor="#25B87F"/>
 	<style name="card_cinza" mode="Opaque" forecolor="#FFFFFF" backcolor="#F1F2F2"/>
+	<style name="NFDATA_TOTAL" fontName="DejaVu Sans" fontSize="8" isBold="true"/>
 	<subDataset name="NOTACONTRATO" uuid="d075e202-ebfd-4b3b-a0f6-c92f745b0f85">
 		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
 		<property name="com.jaspersoft.studio.data.sql.SQLQueryDesigner.sash.w1" value="120"/>
 		<property name="com.jaspersoft.studio.data.sql.SQLQueryDesigner.sash.w2" value="872"/>
-		<property name="com.jaspersoft.studio.property.dataset.dialog.DatasetDialog.sash.w1" value="520"/>
-		<property name="com.jaspersoft.studio.property.dataset.dialog.DatasetDialog.sash.w2" value="472"/>
-		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="VIASOFT_PROD"/>
+		<property name="com.jaspersoft.studio.property.dataset.dialog.DatasetDialog.sash.w1" value="635"/>
+		<property name="com.jaspersoft.studio.property.dataset.dialog.DatasetDialog.sash.w2" value="356"/>
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle"/>
 		<parameter name="ESTAB" class="java.lang.Integer"/>
 		<parameter name="CONTRATO" class="java.lang.Integer"/>
 		<queryString>
-			<![CDATA[SELECT
-DADOS3.CTR_ESTAB,
-DADOS3.NUMEROCM,
-DADOS3.CTR_SEQ,
-DADOS3.TP,
-DADOS3.CTRORIGEM,
-DADOS3.NF_SEQ,
-DADOS3.NF_ESTAB,
-DADOS3.NF_CFG,
-DADOS3.NF,
-DADOS3.NF_DEST,
-DADOS3.NF_COMPLE,
-DADOS3.NF_DATA,
-DADOS3.NF_STATUS,
-CASE WHEN RN = 1 THEN NF_ITEM_QTD ELSE NULL END NF_ITEM_QTD,
-CASE WHEN RN = 1 THEN NF_VLUNIT ELSE NULL END NF_VLUNIT,
-CASE WHEN RN = 1 THEN NF_ITEM_VLR ELSE NULL END NF_ITEM_VLR,
-VLRCOMPLEMENTO,
-CASE WHEN RN = 1 THEN SLD_NF_QTD ELSE NULL END SLD_NF_QTD,
-CASE WHEN RN = 1 THEN PESODESCARREGAMENTO ELSE NULL END PESODESCARREGAMENTO,
-CASE WHEN RN = 1 THEN PESORETENCAO ELSE NULL END PESORETENCAO,
-CASE WHEN RN = 1 THEN SLD_NF_VLR ELSE NULL END SLD_NF_VLR,
-CASE WHEN RN = 1 THEN JUROS ELSE NULL END JUROS,
-CASE WHEN RN = 1 THEN DESCONTO ELSE NULL END DESCONTO,
-CASE WHEN RN = 1 THEN PESO ELSE NULL END PESO
-FROM (
-SELECT DISTINCT
-ROW_NUMBER()
-    OVER(
-        PARTITION BY CTR_ESTAB,NUMEROCM,CTR_SEQ,NF,NF_SEQ
-        ORDER BY CTR_ESTAB  ,NUMEROCM , CTR_SEQ ,NF,NF_SEQ
-        ) AS RN,
-DADOS2.*,
-PESODESCARREGAMENTO - NF_ITEM_QTD AS PESO
-FROM(
-
-SELECT DISTINCT * FROM(
-SELECT
+			<![CDATA[with ctr as (
+SELECT /* +MATERIALIZE*/
 /* CONTRATO */
 CONTRATONFITE.ESTAB CTR_ESTAB,
 CONTRATO.NUMEROCM,
@@ -84,7 +49,7 @@ CONTRATONFITE.SEQNOTA AS NF_SEQ,
 CONTRATONFITE.ESTABNOTA AS NF_ESTAB,
 NFCAB.NOTACONF AS NF_CFG,
 NFCAB.NOTA AS NF,
-CASE WHEN nfcfg_u_dest.u_tipoop_id in (54) THEN nfcabdest.nota ELSE NULL END NF_DEST,
+CASE WHEN nfcfg_u_dest.u_tipoop_id in (54) and nfcabdest.notaconf in (399) THEN nfcabdest.nota ELSE NULL END NF_DEST,
 complemento.nota as nf_comple,
 U_DESCARGA_TRADING.DATA AS NF_DATA,
 NFCAB.STATUS AS NF_STATUS,
@@ -167,8 +132,22 @@ CASE
 END AS SLD_NF_VLR,
 
 COALESCE(PDUPREC.JUROS,0)JUROS,
-COALESCE(PDUPREC.DESCONTO,0)DESCONTO
-
+COALESCE(PDUPREC.DESCONTO,0)DESCONTO,
+CASE 
+    WHEN natoperacao.TIPODCTO IN ('D')  AND natoperacao.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND NATAPARTIRDE.OPERACAO NOT IN ('N','R') THEN 'S'
+    WHEN natoperacao.TIPODCTO IN ('D')  AND natoperacao.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND NATAPARTIRDE.OPERACAO NOT IN ('N','R') THEN 'S'
+    WHEN (natoperacao.TIPODCTO = 'D' OR NFCFG.NOTACONF IN (1041)) AND NATAPARTIRDE.OPERACAO NOT IN ('N','R') THEN 'S'
+    ELSE 'N'
+END DEVOLVIDO,
+PDUPREC.DUPREC,
+NFCABAGRFIN.SEQPAGAMENTO,
+NFCABAGRFIN_CPLT.SEQPAGAMENTO AS SEQ_CPLT,
+case when natdest.TIPODCTO = 'D' and nfcabdest.notaconf not in (399) then nfcabdest.nota else null end nota,
+(nfitemapartirde.quantidade) as bx,
+/* QUANTIDADE DA DEVOLUCAO (MESMA ORIGEM DO NF_DEST) */
+CASE WHEN nfcfg_u_dest.u_tipoop_id in (54) and nfcabdest.notaconf in (399) THEN nfitedest.QUANTIDADE ELSE NULL END QTD_DEST,
+/* QUANTIDADE DO COMPLEMENTO */
+NFCOMPLE.QUANTIDADE AS QTD_COMPLE
 FROM CONTRATONFITE
 
 INNER JOIN NFITEM
@@ -194,7 +173,6 @@ left join U_DESCARGA_TRADING on
 U_DESCARGA_TRADING.CHAVEACESSO = nfcab.CHAVEACESSONFE and
 U_DESCARGA_TRADING.estab = nfcab.estab
     
-
 LEFT JOIN PDUPREC
 ON AGRFINDUPREC.ESTAB = PDUPREC.EMPRESA
 AND AGRFINDUPREC.DUPREC = PDUPREC.DUPREC
@@ -212,6 +190,12 @@ AND (CONTRATO.CONTRATO = CONTRATONFITE.CONTRATO)
 
 INNER JOIN CONTRATOCFG
 ON  (CONTRATOCFG.CONTCONF    = CONTRATO.CONTCONF)
+
+INNER JOIN NATAPARTIRDE ON
+    NATAPARTIRDE.NATUREZADAOPERACAO = natoperacao.NATUREZADAOPERACAO
+    AND NATAPARTIRDE.ENTRADASAIDA = natoperacao.ENTRADASAIDA
+    AND NATAPARTIRDE.NATOPERORIGEM = CONTRATOCFG.NATUREZA
+    AND NATAPARTIRDE.ENTRADASAIDAORIGEM = CONTRATOCFG.ENTRADASAIDA
 
 INNER JOIN SAFRAS ON
 SAFRAS.SAFRA = CONTRATO.SAFRA
@@ -233,8 +217,13 @@ left join nfcab nfcabori on nfcabori.estab = nfitemapartirde.estaborigem
 
 left join nfcab nfcabdest on nfcabdest.estab = nfitemapartirde.estab
                                 and nfcabdest.seqnota=nfitemapartirde.seqnota
-                            --    and nfiteori.seqnotaitem=nfitemapartirde.seqnotaitem 
-                            
+                            --    and nfcabdest.notaconf in (399)
+                            --    and nfiteori.seqnotaitem=nfitemapartirde.seqnotaitem
+
+left join nfitem nfitedest on nfitedest.estab = nfitemapartirde.estab
+                                and nfitedest.seqnota = nfitemapartirde.seqnota
+                                and nfitedest.seqnotaitem = nfitemapartirde.seqnotaitem
+
 left join nfitemcomplemento on nfitemcomplemento.estaborigem = nfcab.estab and 
                                nfitemcomplemento.seqnotaorigem = nfcab.seqnota 
 
@@ -242,6 +231,8 @@ left join nfcab complemento on complemento.estab = nfitemcomplemento.estab and
                                complemento.seqnota = nfitemcomplemento.seqnota   
 
 left join nfcfg nfcfgdest on nfcfgdest.NOTACONF = nfcabdest.NOTACONF
+left join natoperacao natdest on natdest.entradasaida = nfcfgdest.entradasaida
+    and natdest.NATUREZADAOPERACAO = nfcfgdest.NATUREZADAOPERACAO
 
 left join nfcfg_u nfcfg_u_dest on nfcfg_u_dest.notaconf = nfcfgdest.notaconf
                         
@@ -261,18 +252,17 @@ LEFT JOIN NFITEM NFCOMPLE ON
     NFCOMPLE.ESTAB = NFCAB_U.ESTAB
     AND NFCOMPLE.SEQNOTA = NFCAB_U.SEQNOTA
 
+LEFT JOIN NFCABAGRFIN  NFCABAGRFIN_CPLT
+ON complemento.ESTAB = NFCABAGRFIN_CPLT.ESTAB
+AND complemento.SEQNOTA = NFCABAGRFIN_CPLT.SEQNOTA
+
 WHERE CONTRATO.ESTAB = $P{ESTAB} 
 AND CONTRATO.CONTRATO = $P{CONTRATO} 
+)
+,
 
---ORDER BY CONTRATO.ESTAB, CONTRATO.CONTRATO, NFCAB.DTENTSAI, CONTRATONFITE.SEQNOTA
-)DADOS
---ORDER BY DADOS.CTR_ESTAB, DADOS.CTR_SEQ, DADOS.NF_DATA,DADOS.NF_SEQ
-
-UNION ALL
-
-
-SELECT DISTINCT * FROM(
-SELECT
+ctr_e as (
+SELECT /* +MATERIALIZE*/
 CONTRATONFITE.ESTAB CTR_ESTAB,
 CONTRATO.NUMEROCM,
 CONTRATO.DTEMISSAO,
@@ -304,8 +294,11 @@ DIVIDE(nfite_dest.valorunitario,COALESCE(ITEMPREMB.MULTIPLIC,1)) AS NF_VLUNIT,
 
 /* TIPO DE BAIXA */
 COALESCE(PDUPREC.JUROS,0)JUROS,
-COALESCE(PDUPREC.DESCONTO,0)DESCONTO
-
+COALESCE(PDUPREC.DESCONTO,0)DESCONTO,
+'N' as DEVOLVIDO,
+PDUPREC.DUPREC,
+NFCABAGRFIN.SEQPAGAMENTO,
+case when natoperacao.TIPODCTO = 'D' and  nfcab_dest.notaconf in (399) then nfcab_dest.nota else null end nota
 FROM NFITEMAPARTIRDE
 
 left join nfcab nfcab_dest on nfcab_dest.estab = nfitemapartirde.estab 
@@ -367,20 +360,317 @@ LEFT JOIN ITEMPREMB ON
     ITEMPREMB.ESTAB = NFITEM.ESTAB
     AND ITEMPREMB.ITEM = NFITEM.ITEM
     
- 
-    
-WHERE CONTRATO.ESTAB = $P{ESTAB} 
-AND CONTRATO.CONTRATO = $P{CONTRATO} 
+WHERE CONTRATO.ESTAB = $P{ESTAB}
+AND CONTRATO.CONTRATO = $P{CONTRATO}
 AND NFCAB_DEST.NOTACONF NOT IN (385,388)
 AND NFCAB_DEST.NOTACONF = 286
+),
+DPL AS (
+    SELECT EMPRESA, DUPREC, SEQRECBTO, SUM(VALOR) VALOR
+    FROM (
+        SELECT EMPRESA,DUPREC,SEQRECBTO,VALOR 
+        FROM PRDUPRED P
+        WHERE EXISTS (SELECT 1 FROM ctr B 
+                      WHERE B.DUPREC=P.DUPREC)
+        OR EXISTS (SELECT 1 FROM ctr_e E 
+                      WHERE E.DUPREC=P.DUPREC)
+
+        UNION ALL
+
+        SELECT EMPRESA,DUPREC,SEQRECBTO,VLRCHEQREC 
+        FROM PRDURECH P
+        WHERE EXISTS (SELECT 1 FROM ctr B 
+                      WHERE B.DUPREC=P.DUPREC)
+        OR EXISTS (SELECT 1 FROM ctr_e E 
+                      WHERE E.DUPREC=P.DUPREC)
+        UNION ALL
+
+        SELECT EMPRESA,DUPREC,SEQRECBTO,VALOR 
+        FROM PRDUREDUP P
+        WHERE EXISTS (SELECT 1 FROM ctr B 
+                      WHERE B.DUPREC=P.DUPREC)
+        OR EXISTS (SELECT 1 FROM ctr_e E 
+                      WHERE E.DUPREC=P.DUPREC)
+        UNION ALL
+
+        SELECT EMPRESA,DUPREC,SEQRECBTO,VALOR 
+        FROM PRDURECAR P
+        WHERE EXISTS (SELECT 1 FROM ctr B 
+                      WHERE B.DUPREC=P.DUPREC)
+        OR EXISTS (SELECT 1 FROM ctr_e E 
+                      WHERE E.DUPREC=P.DUPREC)
+        UNION ALL
+
+        SELECT EMPRESA,DUPREC,SEQRECBTO,VALOR 
+        FROM PRDUREOUT P
+        WHERE EXISTS (SELECT 1 FROM ctr B 
+                      WHERE B.DUPREC=P.DUPREC)
+        OR EXISTS (SELECT 1 FROM ctr_e E 
+                      WHERE E.DUPREC=P.DUPREC)
+        UNION ALL
+
+        SELECT EMPRESA,DUPREC,SEQRECBTO,VALOR 
+        FROM PRDURECM P
+        WHERE TROCO = 'N'
+          AND EXISTS (SELECT 1 FROM ctr B 
+                      WHERE B.DUPREC=P.DUPREC)
+        OR EXISTS (SELECT 1 FROM ctr_e E 
+                      WHERE E.DUPREC=P.DUPREC)
+    
+    )
+    GROUP BY EMPRESA, DUPREC, SEQRECBTO
+),
+BAIXAS_DPL AS (
+    SELECT
+    PR.EMPRESA,
+    PR.DUPREC,
+    SUM(DPL.VALOR) AS REC
+    FROM PRDUPREC PR
+    INNER JOIN DPL ON
+        DPL.EMPRESA = PR.EMPRESA
+        AND DPL.DUPREC = PR.DUPREC
+        AND DPL.SEQRECBTO = PR.SEQRECBTO
+    WHERE PR.TIPOREC = 'R' 
+    GROUP BY PR.EMPRESA, PR.DUPREC
+),
+BAIXAS_DUPPAG AS (
+    SELECT 
+    PPDUPPAG.EMPRESA,
+    --PPDUPPAG.DUPPAG,
+    PPDUPPAG.FORNECEDOR,
+    A.SEQPAGAMENTO,
+    SUM(PPDUPPAG.VALOR) AS VLR,
+    SUM(PPDUPPAG.VALOR * CASE WHEN PPDUPPAG.TIPOPAG IN ('P','J') THEN 1 ELSE -1 END) AS PAGO
+    FROM PPDUPPAG
+    INNER JOIN AGRFINDUPPAG A ON
+        A.DUPPAG = PPDUPPAG.DUPPAG
+        AND A.ESTAB = PPDUPPAG.EMPRESA
+        AND A.FORNECEDOR = PPDUPPAG.FORNECEDOR
+    WHERE PPDUPPAG.TIPOPAG = 'P'
+    AND 
+        (
+            EXISTS (
+                SELECT
+                1
+                FROM PPDUPPAD
+                 WHERE
+                 (PPDUPPAD.EMPRESA = PPDUPPAG.EMPRESA)
+                           AND (PPDUPPAD.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                           AND (PPDUPPAD.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                           AND (PPDUPPAD.DUPPAG = PPDUPPAG.DUPPAG)
+                           AND (PPDUPPAD.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+                )
+             OR
+             EXISTS (
+                 SELECT
+                 1
+                 FROM PPADUCM
+                 WHERE
+                 (PPADUCM.EMPRESA = PPDUPPAG.EMPRESA)
+                               AND (PPADUCM.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                               AND (PPADUCM.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                               AND (PPADUCM.DUPPAG = PPDUPPAG.DUPPAG)
+                               AND (PPADUCM.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+         
+                )
+            OR
+            EXISTS (
+                SELECT
+                1 
+                FROM PPDUPPADUP
+                WHERE (PPDUPPADUP.EMPRESA         = PPDUPPAG.EMPRESA)
+                        AND (PPDUPPADUP.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                        AND (PPDUPPADUP.FORNECEDOR         = PPDUPPAG.FORNECEDOR)
+                        AND (PPDUPPADUP.DUPPAG             = PPDUPPAG.DUPPAG)
+                        AND (PPDUPPADUP.SEQPAGTODU         = PPDUPPAG.SEQPAGTODU)
+                )
+            OR
+            EXISTS (
+                SELECT
+                1
+                FROM PPADUCHE
+                WHERE (PPADUCHE.EMPRESA = PPDUPPAG.EMPRESA)
+                            AND (PPADUCHE.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                            AND (PPADUCHE.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                            AND (PPADUCHE.DUPPAG = PPDUPPAG.DUPPAG)
+                            AND (PPADUCHE.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+            
+                )
+            OR
+            EXISTS (
+                SELECT
+                1
+                FROM PPADUCHR
+                WHERE (PPADUCHR.EMPRESA = PPDUPPAG.EMPRESA)
+                            AND (PPADUCHR.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                            AND (PPADUCHR.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                            AND (PPADUCHR.DUPPAG = PPDUPPAG.DUPPAG)
+                            AND (PPADUCHR.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+                )
+        ) 
+    AND (
+        EXISTS (
+            SELECT 1 FROM CTR_E
+            WHERE CTR_E.SEQPAGAMENTO = A.SEQPAGAMENTO
+            AND CTR_E.NUMEROCM = A.FORNECEDOR
+        ) OR
+        EXISTS (
+            SELECT 1 FROM CTR
+            WHERE CTR.SEQPAGAMENTO = A.SEQPAGAMENTO
+            AND CTR.NUMEROCM = A.FORNECEDOR
+        ) OR
+        EXISTS (
+            SELECT 1 FROM CTR
+            WHERE CTR.SEQ_CPLT = A.SEQPAGAMENTO
+            AND CTR.NUMEROCM = A.FORNECEDOR
+        )
+    )
+    GROUP BY PPDUPPAG.EMPRESA,
+    --PPDUPPAG.DUPPAG,
+    PPDUPPAG.FORNECEDOR,
+    A.SEQPAGAMENTO
+)
+SELECT
+CTR_ESTAB,
+NUMEROCM,
+CTR_SEQ,
+TP,
+CTRORIGEM,
+NF_SEQ,
+NF_ESTAB,
+NF_CFG,
+NF,
+DADOS1.DUPREC,
+DADOS1.SEQPAGAMENTO,
+NF_DEST,
+NF_COMPLE,
+NF_DATA,
+NF_STATUS,
+CASE WHEN RN = 1 AND DEVOLVIDO = 'N' THEN NF_ITEM_QTD ELSE NULL END NF_ITEM_QTD,
+CASE WHEN RN = 1 THEN NF_VLUNIT ELSE NULL END NF_VLUNIT,
+CASE WHEN RN = 1 THEN NF_ITEM_VLR ELSE NULL END NF_ITEM_VLR,
+VLRCOMPLEMENTO,
+CASE WHEN RN = 1 THEN SLD_NF_QTD ELSE NULL END SLD_NF_QTD,
+CASE WHEN RN = 1 THEN PESODESCARREGAMENTO ELSE NULL END PESODESCARREGAMENTO,
+CASE WHEN RN = 1 THEN PESORETENCAO ELSE NULL END PESORETENCAO,
+CASE WHEN RN = 1 THEN SLD_NF_VLR ELSE NULL END SLD_NF_VLR,
+CASE WHEN RN = 1 THEN JUROS ELSE NULL END JUROS,
+CASE WHEN RN = 1 THEN DESCONTO ELSE NULL END DESCONTO,
+CASE WHEN RN = 1 THEN PESO ELSE NULL END PESO,
+DADOS1.NOTA AS NF_DEV_QTD,
+CASE WHEN RN = 1 THEN PESO * NF_VLUNIT ELSE NULL END PESO_VLR,
+CASE
+    WHEN RN = 1 AND CTRORIGEM <> 0 THEN VLRCOMPLEMENTO
+    WHEN RN = 1 AND CTRORIGEM = 0 THEN NVL(PESO * NF_VLUNIT,0) + NF_ITEM_VLR
+    ELSE NULL
+END CALC_DUP,
+CASE WHEN RN = 1 THEN coalesce(BAIXAS_DPL.REC,BAIXAS_DUPPAG.VLR,0) ELSE NULL END AS VLRBAIXA ,
+BX_CPLT.VLR AS CPL,
+DADOS1.QTD_DEST,
+DADOS1.QTD_COMPLE
+
+FROM(
+
+SELECT DISTINCT
+ROW_NUMBER()
+    OVER(
+        PARTITION BY CTR_ESTAB,NUMEROCM,CTR_SEQ,NF,NF_SEQ
+        ORDER BY CTR_ESTAB  ,NUMEROCM , CTR_SEQ ,NF,NF_SEQ
+        ) AS RN,
+DADOS.*,
+PESODESCARREGAMENTO - NF_ITEM_QTD AS PESO
+FROM(
+    SELECT
+    CTR_ESTAB,
+    NUMEROCM,
+    DTEMISSAO,
+    CTR_SEQ,
+    TP,
+    CTRORIGEM,
+    NF_SEQ,
+    NF_ESTAB,
+    NF_CFG,
+    NF,
+    NF_DEST,
+    nf_comple,
+    NF_DATA,
+    NF_STATUS,
+    NF_ITEM_QTD,
+    NF_VLUNIT,
+    NF_ITEM_VLR,
+    VLRCOMPLEMENTO,
+    SLD_NF_QTD,
+    case when NF_CFG <> 392 then pesodescarregamento else nvl(SUM(bx),0) end pesodescarregamento,
+    pesoretencao,
+    SLD_NF_VLR,
+    JUROS,
+    DESCONTO,
+    DEVOLVIDO,
+    DUPREC,
+    SEQPAGAMENTO,
+    nota,
+    SUM(bx) AS BX,
+    SEQ_CPLT,
+    QTD_DEST,
+    QTD_COMPLE
+    FROM CTR WHERE DEVOLVIDO = 'N'
+    GROUP BY
+    CTR_ESTAB,
+    NUMEROCM,
+    DTEMISSAO,
+    CTR_SEQ,
+    TP,
+    CTRORIGEM,
+    NF_SEQ,
+    NF_ESTAB,
+    NF_CFG,
+    NF,
+    NF_DEST,
+    nf_comple,
+    NF_DATA,
+    NF_STATUS,
+    NF_ITEM_QTD,
+    NF_VLUNIT,
+    NF_ITEM_VLR,
+    VLRCOMPLEMENTO,
+    SLD_NF_QTD,
+    pesodescarregamento,
+    pesoretencao,
+    SLD_NF_VLR,
+    JUROS,
+    DESCONTO,
+    DEVOLVIDO,
+    DUPREC,
+    SEQPAGAMENTO,
+    nota,
+    SEQ_CPLT,
+    QTD_DEST,
+    QTD_COMPLE
+    UNION ALL
+    SELECT
+    CTR_E.*,
+    0 AS BX,
+    NULL AS SEQ_CPLT,
+    NULL AS QTD_DEST,
+    NULL AS QTD_COMPLE
+    FROM CTR_E
 )DADOS
 
+)DADOS1
+LEFT JOIN BAIXAS_DPL ON
+    BAIXAS_DPL.DUPREC = DADOS1.DUPREC
+    AND BAIXAS_DPL.EMPRESA = DADOS1.CTR_ESTAB
+LEFT JOIN BAIXAS_DUPPAG ON
+    BAIXAS_DUPPAG.SEQPAGAMENTO = DADOS1.SEQPAGAMENTO
+    AND BAIXAS_DUPPAG.EMPRESA = DADOS1.CTR_ESTAB
+    AND BAIXAS_DUPPAG.FORNECEDOR = DADOS1.NUMEROCM
 
-)DADOS2
-
-
-)DADOS3
-ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
+LEFT JOIN BAIXAS_DUPPAG  BX_CPLT ON
+    BX_CPLT.SEQPAGAMENTO = DADOS1.SEQ_CPLT
+    AND BX_CPLT.EMPRESA = DADOS1.CTR_ESTAB
+    AND BX_CPLT.FORNECEDOR = DADOS1.NUMEROCM
+    
+ORDER BY CTR_ESTAB, CTR_SEQ, NF_DATA, NF_SEQ]]>
 		</queryString>
 		<field name="CTR_ESTAB" class="java.math.BigDecimal">
 			<property name="com.jaspersoft.studio.field.label" value="CTR_ESTAB"/>
@@ -408,6 +698,12 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 		</field>
 		<field name="NF" class="java.math.BigDecimal">
 			<property name="com.jaspersoft.studio.field.label" value="NF"/>
+		</field>
+		<field name="DUPREC" class="java.lang.String">
+			<property name="com.jaspersoft.studio.field.label" value="DUPREC"/>
+		</field>
+		<field name="SEQPAGAMENTO" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="SEQPAGAMENTO"/>
 		</field>
 		<field name="NF_DEST" class="java.math.BigDecimal">
 			<property name="com.jaspersoft.studio.field.label" value="NF_DEST"/>
@@ -454,6 +750,27 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 		<field name="PESO" class="java.math.BigDecimal">
 			<property name="com.jaspersoft.studio.field.label" value="PESO"/>
 		</field>
+		<field name="NF_DEV_QTD" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="NF_DEV_QTD"/>
+		</field>
+		<field name="PESO_VLR" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="PESO_VLR"/>
+		</field>
+		<field name="CALC_DUP" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="CALC_DUP"/>
+		</field>
+		<field name="VLRBAIXA" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="VLRBAIXA"/>
+		</field>
+		<field name="CPL" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="CPL"/>
+		</field>
+		<field name="QTD_DEST" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="QTD_DEST"/>
+		</field>
+		<field name="QTD_COMPLE" class="java.math.BigDecimal">
+			<property name="com.jaspersoft.studio.field.label" value="QTD_COMPLE"/>
+		</field>
 		<variable name="SLD_NF_QTD1" class="java.math.BigDecimal" calculation="Sum">
 			<variableExpression><![CDATA[$F{SLD_NF_QTD}]]></variableExpression>
 		</variable>
@@ -469,6 +786,9 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 		<variable name="NF_ITEM_QTD1" class="java.math.BigDecimal" calculation="Sum">
 			<variableExpression><![CDATA[$F{NF_ITEM_QTD}]]></variableExpression>
 		</variable>
+		<variable name="NF_DEV_QTD1" class="java.math.BigDecimal" calculation="Sum">
+			<variableExpression><![CDATA[$F{NF_DEV_QTD}]]></variableExpression>
+		</variable>
 		<variable name="NF_ITEM_VLR1" class="java.math.BigDecimal" calculation="Sum">
 			<variableExpression><![CDATA[$F{NF_ITEM_VLR}]]></variableExpression>
 		</variable>
@@ -479,7 +799,9 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 			<variableExpression><![CDATA[$F{JUROS}]]></variableExpression>
 		</variable>
 		<variable name="DIF_PESO" class="java.math.BigDecimal">
-			<variableExpression><![CDATA[$F{PESODESCARREGAMENTO}.subtract($F{NF_ITEM_QTD})]]></variableExpression>
+			<variableExpression><![CDATA[$F{NF_CFG} != null && $F{NF_CFG}.compareTo(new BigDecimal("392")) == 0
+    ? $F{PESODESCARREGAMENTO}
+    : $F{PESODESCARREGAMENTO}.subtract($F{NF_ITEM_QTD})]]></variableExpression>
 		</variable>
 		<variable name="DIF_VALOR" class="java.math.BigDecimal">
 			<variableExpression><![CDATA[$V{DIF_PESO}.multiply($F{NF_VLUNIT})]]></variableExpression>
@@ -488,7 +810,7 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 			<variableExpression><![CDATA[$F{PESODESCARREGAMENTO}.subtract($F{NF_ITEM_QTD})]]></variableExpression>
 		</variable>
 		<variable name="DIF_VALOR_1" class="java.math.BigDecimal" calculation="Sum">
-			<variableExpression><![CDATA[$V{DIF_PESO}.multiply($F{NF_VLUNIT}).divide(new java.math.BigDecimal(60), 2, java.math.RoundingMode.HALF_UP)]]></variableExpression>
+			<variableExpression><![CDATA[$V{DIF_PESO}.multiply($F{NF_VLUNIT})]]></variableExpression>
 		</variable>
 		<variable name="DIF_VALOR_DPL" class="java.math.BigDecimal">
 			<variableExpression><![CDATA[$F{CTRORIGEM}.compareTo(BigDecimal.ZERO) != 0
@@ -500,6 +822,9 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 		</variable>
 		<variable name="NF_ITEM_QTD_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
 			<variableExpression><![CDATA[$F{NF_ITEM_QTD}]]></variableExpression>
+		</variable>
+		<variable name="NF_DEV_QTD_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
+			<variableExpression><![CDATA[$F{NF_DEV_QTD}]]></variableExpression>
 		</variable>
 		<variable name="NF_ITEM_VLR_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
 			<variableExpression><![CDATA[$F{NF_ITEM_VLR}]]></variableExpression>
@@ -518,6 +843,41 @@ ORDER BY DADOS3.CTR_ESTAB, DADOS3.CTR_SEQ, DADOS3.NF_DATA,DADOS3.NF_SEQ]]>
 		</variable>
 		<variable name="DIF_VALOR_DPL_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
 			<variableExpression><![CDATA[$F{NF_ITEM_VLR}.add($V{DIF_VALOR})]]></variableExpression>
+		</variable>
+		<variable name="VLR_BX" class="java.math.BigDecimal" calculation="Sum">
+			<variableExpression><![CDATA[$F{VLRBAIXA}]]></variableExpression>
+		</variable>
+		<variable name="VLR_BX_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
+			<variableExpression><![CDATA[$F{VLRBAIXA}]]></variableExpression>
+		</variable>
+		<variable name="SALDO_DPL" class="java.math.BigDecimal">
+			<variableExpression><![CDATA[$F{CALC_DUP}.subtract($F{VLRBAIXA}).compareTo(BigDecimal.ZERO) < 0
+    ? $F{NF_ITEM_VLR}.subtract($F{VLRBAIXA}).subtract($F{CPL} == null ? BigDecimal.ZERO : $F{CPL})
+    : $F{CALC_DUP}.subtract($F{VLRBAIXA}).subtract($F{CPL} == null ? BigDecimal.ZERO : $F{CPL})]]></variableExpression>
+		</variable>
+		<variable name="SALDO_DPL_TOPO" class="java.math.BigDecimal" calculation="Sum">
+			<variableExpression><![CDATA[$F{CALC_DUP}.subtract($F{VLRBAIXA}).compareTo(BigDecimal.ZERO) < 0
+    ? $F{NF_ITEM_VLR}.subtract($F{VLRBAIXA}).subtract($F{CPL} == null ? BigDecimal.ZERO : $F{CPL})
+    : $F{CALC_DUP}.subtract($F{VLRBAIXA}).subtract($F{CPL} == null ? BigDecimal.ZERO : $F{CPL})]]></variableExpression>
+		</variable>
+		<variable name="SALDO_DPL_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
+			<variableExpression><![CDATA[$F{CALC_DUP}.subtract($F{VLRBAIXA}).compareTo(BigDecimal.ZERO) < 0
+    ? $F{NF_ITEM_VLR}.subtract($F{VLRBAIXA}).subtract($F{CPL} == null ? BigDecimal.ZERO : $F{CPL})
+    : $F{CALC_DUP}.subtract($F{VLRBAIXA}).subtract($F{CPL} == null ? BigDecimal.ZERO : $F{CPL})]]></variableExpression>
+		</variable>
+		<variable name="DIF_AUDIT" class="java.math.BigDecimal">
+			<variableExpression><![CDATA[$V{DIF_PESO} == null ? null
+    : ($F{NF_COMPLE} != null && $F{NF_COMPLE}.signum() != 0)
+        ? ($F{QTD_COMPLE} == null ? BigDecimal.ZERO : $F{QTD_COMPLE}).subtract($V{DIF_PESO})
+        : ($F{NF_DEST} != null && $F{NF_DEST}.signum() != 0)
+            ? ($F{QTD_DEST} == null ? BigDecimal.ZERO : $F{QTD_DEST}).add($V{DIF_PESO})
+            : null]]></variableExpression>
+		</variable>
+		<variable name="DIF_AUDIT_G" class="java.math.BigDecimal" resetType="Group" resetGroup="NFDATA" calculation="Sum">
+			<variableExpression><![CDATA[$V{DIF_AUDIT}]]></variableExpression>
+		</variable>
+		<variable name="DIF_AUDIT_1" class="java.math.BigDecimal" calculation="Sum">
+			<variableExpression><![CDATA[$V{DIF_AUDIT}]]></variableExpression>
 		</variable>
 		<group name="NFDATA">
 			<groupExpression><![CDATA[$F{NF_DATA}]]></groupExpression>
@@ -904,6 +1264,579 @@ AND NFCAB_DEST.NOTACONF = 286
 		<field name="CF_COMP_QTD" class="java.math.BigDecimal"/>
 		<field name="CF_COMP_VLR" class="java.math.BigDecimal"/>
 	</subDataset>
+	<subDataset name="CONTROLEFISCAL_KPI" uuid="cb5acc38-6ff8-41ca-b782-f55bad3c4f51">
+		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="Oracle"/>
+		<parameter name="ESTAB" class="java.lang.Integer"/>
+		<parameter name="CONTRATO" class="java.lang.Integer"/>
+		<queryString>
+			<![CDATA[WITH NF_CTR AS (
+/* ITENS DE NOTA VINCULADOS AO CONTRATO (MESMOS FILTROS DA TABELA DE NOTAS) */
+SELECT DISTINCT
+    NFITEM.ESTAB,
+    NFITEM.SEQNOTA,
+    NFITEM.SEQNOTAITEM
+FROM CONTRATONFITE
+INNER JOIN NFITEM
+    ON  NFITEM.ESTAB       = CONTRATONFITE.ESTABNOTA
+    AND NFITEM.SEQNOTA     = CONTRATONFITE.SEQNOTA
+    AND NFITEM.SEQNOTAITEM = CONTRATONFITE.SEQNOTAITEM
+INNER JOIN NFCAB
+    ON  NFCAB.ESTAB   = NFITEM.ESTAB
+    AND NFCAB.SEQNOTA = NFITEM.SEQNOTA
+    AND COALESCE(NFCAB.STATUS,'X') <> 'C'
+    AND NFCAB.NOTACONF NOT IN (385,388)
+WHERE CONTRATONFITE.ESTAB    = $P{ESTAB}
+  AND CONTRATONFITE.CONTRATO = $P{CONTRATO}
+),
+
+/* NOTAS DE DEVOLUCAO (MESMO CRITERIO DA COLUNA DEVOLUCAO: TIPO OP. 54 E CONFIG. 399) */
+DEV AS (
+SELECT DISTINCT
+    NFCABDEST.ESTAB,
+    NFCABDEST.SEQNOTA,
+    NFCABDEST.NUMEROCM
+FROM NF_CTR
+INNER JOIN NFITEMAPARTIRDE
+    ON  NFITEMAPARTIRDE.ESTABORIGEM       = NF_CTR.ESTAB
+    AND NFITEMAPARTIRDE.SEQNOTAORIGEM     = NF_CTR.SEQNOTA
+    AND NFITEMAPARTIRDE.SEQNOTAITEMORIGEM = NF_CTR.SEQNOTAITEM
+INNER JOIN NFCAB NFCABDEST
+    ON  NFCABDEST.ESTAB   = NFITEMAPARTIRDE.ESTAB
+    AND NFCABDEST.SEQNOTA = NFITEMAPARTIRDE.SEQNOTA
+    AND COALESCE(NFCABDEST.STATUS,'X') <> 'C'
+    AND NFCABDEST.NOTACONF IN (399)
+INNER JOIN NFCFG_U
+    ON  NFCFG_U.NOTACONF = NFCABDEST.NOTACONF
+    AND NFCFG_U.U_TIPOOP_ID IN (54)
+),
+
+/* DEVOLUCAO -> NFCABAGRFIN -> AGRFINCTAMOV -> CONTAMOVLAN */
+DEV_LAN AS (
+SELECT
+    DEV.ESTAB,
+    DEV.SEQNOTA,
+    CONTAMOVLAN.ESTAB    AS LAN_ESTAB,
+    CONTAMOVLAN.NUMEROCM AS LAN_NUMEROCM,
+    CONTAMOVLAN.SEQCM    AS LAN_SEQCM,
+    CONTAMOVLAN.VALOR
+FROM DEV
+LEFT JOIN NFCABAGRFIN
+    ON  NFCABAGRFIN.ESTAB   = DEV.ESTAB
+    AND NFCABAGRFIN.SEQNOTA = DEV.SEQNOTA
+LEFT JOIN AGRFINCTAMOV
+    ON  AGRFINCTAMOV.ESTAB        = NFCABAGRFIN.ESTAB
+    AND AGRFINCTAMOV.SEQPAGAMENTO = NFCABAGRFIN.SEQPAGAMENTO
+    AND AGRFINCTAMOV.NUMEROCM     = DEV.NUMEROCM
+LEFT JOIN CONTAMOVLAN
+    ON  CONTAMOVLAN.ESTAB    = AGRFINCTAMOV.ESTAB
+    AND CONTAMOVLAN.NUMEROCM = AGRFINCTAMOV.NUMEROCM
+    AND CONTAMOVLAN.SEQCM    = AGRFINCTAMOV.SEQCM
+),
+
+BX_CM AS (
+SELECT
+    ESTABACERTADO,
+    SEQACERTADA,
+    NUMEROCM,
+    SUM(VALOR) AS VLR
+FROM CONTAMOVLANAC
+WHERE TIPO = 'B'
+  AND EXISTS (SELECT 1 FROM DEV_LAN
+              WHERE DEV_LAN.LAN_ESTAB    = CONTAMOVLANAC.ESTABACERTADO
+                AND DEV_LAN.LAN_SEQCM    = CONTAMOVLANAC.SEQACERTADA
+                AND DEV_LAN.LAN_NUMEROCM = CONTAMOVLANAC.NUMEROCM)
+GROUP BY ESTABACERTADO, SEQACERTADA, NUMEROCM
+),
+
+DEV_NF AS (
+SELECT
+    DEV_LAN.ESTAB,
+    DEV_LAN.SEQNOTA,
+    SUM(DEV_LAN.VALOR) AS VALOR,
+    SUM(DEV_LAN.VALOR - COALESCE(BX_CM.VLR,0)) AS SALDO
+FROM DEV_LAN
+LEFT JOIN BX_CM
+    ON  BX_CM.ESTABACERTADO = DEV_LAN.LAN_ESTAB
+    AND BX_CM.SEQACERTADA   = DEV_LAN.LAN_SEQCM
+    AND BX_CM.NUMEROCM      = DEV_LAN.LAN_NUMEROCM
+GROUP BY DEV_LAN.ESTAB, DEV_LAN.SEQNOTA
+),
+
+/* NOTAS DE COMPLEMENTO */
+CPL AS (
+SELECT DISTINCT
+    COMPLEMENTO.ESTAB,
+    COMPLEMENTO.SEQNOTA,
+    COMPLEMENTO.NUMEROCM
+FROM (SELECT DISTINCT ESTAB, SEQNOTA FROM NF_CTR) N
+INNER JOIN NFITEMCOMPLEMENTO
+    ON  NFITEMCOMPLEMENTO.ESTABORIGEM   = N.ESTAB
+    AND NFITEMCOMPLEMENTO.SEQNOTAORIGEM = N.SEQNOTA
+INNER JOIN NFCAB COMPLEMENTO
+    ON  COMPLEMENTO.ESTAB   = NFITEMCOMPLEMENTO.ESTAB
+    AND COMPLEMENTO.SEQNOTA = NFITEMCOMPLEMENTO.SEQNOTA
+    AND COALESCE(COMPLEMENTO.STATUS,'X') <> 'C'
+),
+
+/* COMPLEMENTO -> NFCABAGRFIN -> AGRFINDUPPAG -> PDUPPAGA */
+CPL_DUP AS (
+SELECT
+    CPL.ESTAB,
+    CPL.SEQNOTA,
+    PDUPPAGA.EMPRESA,
+    PDUPPAGA.FORNECEDOR,
+    PDUPPAGA.DUPPAG,
+    PDUPPAGA.VALOR
+FROM CPL
+LEFT JOIN NFCABAGRFIN
+    ON  NFCABAGRFIN.ESTAB   = CPL.ESTAB
+    AND NFCABAGRFIN.SEQNOTA = CPL.SEQNOTA
+LEFT JOIN AGRFINDUPPAG
+    ON  AGRFINDUPPAG.ESTAB        = NFCABAGRFIN.ESTAB
+    AND AGRFINDUPPAG.SEQPAGAMENTO = NFCABAGRFIN.SEQPAGAMENTO
+    AND AGRFINDUPPAG.FORNECEDOR   = CPL.NUMEROCM
+LEFT JOIN PDUPPAGA
+    ON  PDUPPAGA.EMPRESA         = AGRFINDUPPAG.ESTAB
+    AND PDUPPAGA.FORNECEDOR      = AGRFINDUPPAG.FORNECEDOR
+    AND PDUPPAGA.ESTABFORNECEDOR = AGRFINDUPPAG.ESTABFORNECEDOR
+    AND PDUPPAGA.DUPPAG          = AGRFINDUPPAG.DUPPAG
+),
+
+BX_DP AS (
+SELECT
+    PPDUPPAG.EMPRESA,
+    PPDUPPAG.DUPPAG,
+    PPDUPPAG.FORNECEDOR,
+    SUM(PPDUPPAG.VALOR) AS VLR
+FROM PPDUPPAG
+WHERE PPDUPPAG.TIPOPAG = 'P'
+  AND EXISTS (SELECT 1 FROM CPL_DUP
+              WHERE CPL_DUP.EMPRESA    = PPDUPPAG.EMPRESA
+                AND CPL_DUP.FORNECEDOR = PPDUPPAG.FORNECEDOR
+                AND CPL_DUP.DUPPAG     = PPDUPPAG.DUPPAG)
+  AND (
+        EXISTS (SELECT 1 FROM PPDUPPAD
+                WHERE PPDUPPAD.EMPRESA = PPDUPPAG.EMPRESA
+                  AND PPDUPPAD.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR
+                  AND PPDUPPAD.FORNECEDOR = PPDUPPAG.FORNECEDOR
+                  AND PPDUPPAD.DUPPAG = PPDUPPAG.DUPPAG
+                  AND PPDUPPAD.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+     OR EXISTS (SELECT 1 FROM PPADUCM
+                WHERE PPADUCM.EMPRESA = PPDUPPAG.EMPRESA
+                  AND PPADUCM.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR
+                  AND PPADUCM.FORNECEDOR = PPDUPPAG.FORNECEDOR
+                  AND PPADUCM.DUPPAG = PPDUPPAG.DUPPAG
+                  AND PPADUCM.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+     OR EXISTS (SELECT 1 FROM PPDUPPADUP
+                WHERE PPDUPPADUP.EMPRESA = PPDUPPAG.EMPRESA
+                  AND PPDUPPADUP.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR
+                  AND PPDUPPADUP.FORNECEDOR = PPDUPPAG.FORNECEDOR
+                  AND PPDUPPADUP.DUPPAG = PPDUPPAG.DUPPAG
+                  AND PPDUPPADUP.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+     OR EXISTS (SELECT 1 FROM PPADUCHE
+                WHERE PPADUCHE.EMPRESA = PPDUPPAG.EMPRESA
+                  AND PPADUCHE.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR
+                  AND PPADUCHE.FORNECEDOR = PPDUPPAG.FORNECEDOR
+                  AND PPADUCHE.DUPPAG = PPDUPPAG.DUPPAG
+                  AND PPADUCHE.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+     OR EXISTS (SELECT 1 FROM PPADUCHR
+                WHERE PPADUCHR.EMPRESA = PPDUPPAG.EMPRESA
+                  AND PPADUCHR.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR
+                  AND PPADUCHR.FORNECEDOR = PPDUPPAG.FORNECEDOR
+                  AND PPADUCHR.DUPPAG = PPDUPPAG.DUPPAG
+                  AND PPADUCHR.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+  )
+GROUP BY PPDUPPAG.EMPRESA, PPDUPPAG.DUPPAG, PPDUPPAG.FORNECEDOR
+),
+
+CPL_NF AS (
+SELECT
+    CPL_DUP.ESTAB,
+    CPL_DUP.SEQNOTA,
+    SUM(CPL_DUP.VALOR) AS VALOR,
+    SUM(ARREDONDAR(CPL_DUP.VALOR - COALESCE(BX_DP.VLR,0),2)) AS SALDO
+FROM CPL_DUP
+LEFT JOIN BX_DP
+    ON  BX_DP.EMPRESA    = CPL_DUP.EMPRESA
+    AND BX_DP.DUPPAG     = CPL_DUP.DUPPAG
+    AND BX_DP.FORNECEDOR = CPL_DUP.FORNECEDOR
+GROUP BY CPL_DUP.ESTAB, CPL_DUP.SEQNOTA
+)
+
+SELECT
+    D.QTD_NOTAS  AS KPI_DEV_NOTAS,
+    D.QTD_PEND   AS KPI_DEV_PEND,
+    D.VLR_TOTAL  AS KPI_DEV_VALOR,
+    D.SALDO      AS KPI_DEV_SALDO,
+    C.QTD_NOTAS  AS KPI_CPL_NOTAS,
+    C.QTD_PEND   AS KPI_CPL_PEND,
+    C.VLR_TOTAL  AS KPI_CPL_VALOR,
+    C.SALDO      AS KPI_CPL_SALDO,
+    E.QTD_DEV_NAO_EMIT AS KPI_DEV_NAO_EMIT,
+    E.QTD_CPL_NAO_EMIT AS KPI_CPL_NAO_EMIT
+FROM (
+    SELECT
+        COUNT(*) AS QTD_NOTAS,
+        COUNT(CASE WHEN ROUND(SALDO,2) <> 0 THEN 1 END) AS QTD_PEND,
+        COALESCE(SUM(VALOR),0) AS VLR_TOTAL,
+        COALESCE(SUM(SALDO),0) AS SALDO
+    FROM DEV_NF
+) D
+CROSS JOIN (
+    SELECT
+        COUNT(*) AS QTD_NOTAS,
+        COUNT(CASE WHEN ROUND(SALDO,2) <> 0 THEN 1 END) AS QTD_PEND,
+        COALESCE(SUM(VALOR),0) AS VLR_TOTAL,
+        COALESCE(SUM(SALDO),0) AS SALDO
+    FROM CPL_NF
+) C
+CROSS JOIN (
+    /* NOTAS NAO EMITIDAS: MESMA BASE E MESMA REGRA DO DIF_PESO DA TABELA DE NOTAS
+       DIF_PESO > 0 SEM NF_COMPLE  -> COMPLEMENTO NAO EMITIDO
+       DIF_PESO < 0 SEM NF_DEST    -> DEVOLUCAO NAO EMITIDA */
+    SELECT
+        COUNT(CASE WHEN NE.DIF_PESO < 0 AND NE.NF_DEST   IS NULL THEN 1 END) AS QTD_DEV_NAO_EMIT,
+        COUNT(CASE WHEN NE.DIF_PESO > 0 AND NE.NF_COMPLE IS NULL THEN 1 END) AS QTD_CPL_NAO_EMIT
+    FROM (
+        SELECT
+            NC.CTR_ESTAB,
+            NC.NF_ESTAB,
+            NC.NF_SEQ,
+            MAX(CASE WHEN NC.NF_CFG = 392 THEN NC.PESODESCARREGAMENTO
+                     ELSE NC.PESODESCARREGAMENTO - NC.NF_ITEM_QTD END) AS DIF_PESO,
+            MAX(NC.NF_DEST)   AS NF_DEST,
+            MAX(NC.NF_COMPLE) AS NF_COMPLE
+        FROM (
+with ctr as (
+SELECT /* +MATERIALIZE*/
+/* CONTRATO */
+CONTRATONFITE.ESTAB CTR_ESTAB,
+CONTRATO.NUMEROCM,
+CONTRATO.DTEMISSAO,
+CONTRATONFITE.CONTRATO CTR_SEQ,
+NFCFG.ENTRADASAIDA AS TP,
+
+/* NOTA FISCAL */ 
+COALESCE(NFCAB_U.CTRORIGEM,0) AS CTRORIGEM,
+CONTRATONFITE.SEQNOTA AS NF_SEQ,
+CONTRATONFITE.ESTABNOTA AS NF_ESTAB,
+NFCAB.NOTACONF AS NF_CFG,
+NFCAB.NOTA AS NF,
+CASE WHEN nfcfg_u_dest.u_tipoop_id in (54) and nfcabdest.notaconf in (399) THEN nfcabdest.nota ELSE NULL END NF_DEST,
+complemento.nota as nf_comple,
+U_DESCARGA_TRADING.DATA AS NF_DATA,
+NFCAB.STATUS AS NF_STATUS,
+
+/* QUANTIDADE E VALOR */
+CASE WHEN NFCAB.NOTACONF IN (271,276,324,325) THEN CONTRATONFITE.QUANTIDADE*-1 ELSE CONTRATONFITE.QUANTIDADE END NF_ITEM_QTD,
+DIVIDE(nfitem.valorunitario,COALESCE(ITEMPREMB.MULTIPLIC,1)) AS NF_VLUNIT,
+CASE WHEN NFCAB.NOTACONF IN (271,276,324,325) THEN CONTRATONFITE.VALOR*-1 ELSE CONTRATONFITE.VALOR END 
++
+CASE WHEN COALESCE(CTRORIGEM,0) <> 0 THEN NFCOMPLE.VALORTOTAL ELSE 0 END
+NF_ITEM_VLR,
+NFCOMPLE.VALORTOTAL AS VLRCOMPLEMENTO,
+/* SALDO QUANTIDADE */
+CASE
+    /* VALIDA SE A NOTA É DE SAÍDA E O CONTRATO TAMBÉM */
+    WHEN(NFCFG.NOTACONF = 291) THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN CONTRATONFITE.QUANTIDADE
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN CONTRATONFITE.QUANTIDADE
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN 0
+    /* VALIDA SE A NOTA É DE SAÍDA E O CONTRATO NÃO */
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN (CONTRATONFITE.QUANTIDADE * (-1))
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN (CONTRATONFITE.QUANTIDADE * (-1))
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN 0
+    /* VALIDA SE A NOTA É DE ENTRADA E O CONTRATO TAMBÉM */
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN CONTRATONFITE.QUANTIDADE
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN CONTRATONFITE.QUANTIDADE
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN 0
+    /* VALIDA SE A NOTA É DE ENTRADA E O CONTRATO NÃO */
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN (CONTRATONFITE.QUANTIDADE * (-1))
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN (CONTRATONFITE.QUANTIDADE * (-1))
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN 0
+END AS SLD_NF_QTD,
+
+     CASE 
+     	WHEN nfcabori.notaconf = 211  AND CONTRATO.SAFRA >= 2223 and nfcabdest.notaconf = 276 THEN 0
+     	WHEN NFCAB.NOTACONF IN (271,276,324,325,216) AND CONTRATO.SAFRA < 2223 THEN CONTRATONFITE.QUANTIDADE*-1 
+        WHEN NFCAB.NOTACONF = 229 AND CONTRATO.SAFRA < 2223 THEN retenorigem.pesodescarregamento 
+        WHEN NFCAB.NOTACONF IN (271,276,324,325,216) AND CONTRATO.SAFRA >= 2223 THEN 0
+        WHEN NFCAB.NOTACONF = 229 AND CONTRATO.SAFRA >= 2223 THEN 0 
+        ELSE retenporto.pesodescarregamento END pesodescarregamento,
+        
+   CASE 
+   		WHEN nfcabori.notaconf = 211  AND CONTRATO.SAFRA >= 2223 and nfcabdest.notaconf = 276 THEN 0
+   		WHEN NFCAB.NOTACONF IN (271,276,324,325,216) AND CONTRATO.SAFRA < 2223 THEN CONTRATONFITE.QUANTIDADE*-1
+        WHEN NFCAB.NOTACONF = 229 AND CONTRATO.SAFRA < 2223 THEN retenorigem.pesoretencao 
+        WHEN NFCAB.NOTACONF IN (271,276,324,325,216) AND CONTRATO.SAFRA >= 2223 THEN 0
+        WHEN NFCAB.NOTACONF = 229 AND CONTRATO.SAFRA >= 2223 THEN 0 
+        ELSE retenporto.pesoretencao END pesoretencao,
+       -- nfiteori.NOTACONF,
+       -- retenorigem.pesoretencao,
+  
+
+/* SALDO VALOR */
+CASE
+    /* VALIDA SE A NOTA É DE SAÍDA E O CONTRATO TAMBÉM */
+    WHEN(NFCFG.NOTACONF = 291) THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN CONTRATONFITE.VALOR
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN CONTRATONFITE.VALOR
+    /* VALIDA SE A NOTA É DE SAÍDA E O CONTRATO NÃO */
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN (CONTRATONFITE.VALOR * (-1))
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN (CONTRATONFITE.VALOR * (-1))
+    /* VALIDA SE A NOTA É DE ENTRADA E O CONTRATO TAMBÉM */
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN CONTRATONFITE.VALOR
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN CONTRATONFITE.VALOR
+    /* VALIDA SE A NOTA É DE ENTRADA E O CONTRATO NÃO */
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'A') THEN (CONTRATONFITE.VALOR * (-1))
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'R') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'Q') THEN 0
+    WHEN (NFCFG.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND CONTRATONFITE.TIPOBAIXA = 'V') THEN (CONTRATONFITE.VALOR * (-1))
+END AS SLD_NF_VLR,
+
+COALESCE(PDUPREC.JUROS,0)JUROS,
+COALESCE(PDUPREC.DESCONTO,0)DESCONTO,
+CASE 
+    WHEN natoperacao.TIPODCTO IN ('D')  AND natoperacao.ENTRADASAIDA = 'E' AND CONTRATOCFG.ENTRADASAIDA = 'E' AND NATAPARTIRDE.OPERACAO NOT IN ('N','R') THEN 'S'
+    WHEN natoperacao.TIPODCTO IN ('D')  AND natoperacao.ENTRADASAIDA = 'S' AND CONTRATOCFG.ENTRADASAIDA = 'S' AND NATAPARTIRDE.OPERACAO NOT IN ('N','R') THEN 'S'
+    WHEN (natoperacao.TIPODCTO = 'D' OR NFCFG.NOTACONF IN (1041)) AND NATAPARTIRDE.OPERACAO NOT IN ('N','R') THEN 'S'
+    ELSE 'N'
+END DEVOLVIDO,
+PDUPREC.DUPREC,
+NFCABAGRFIN.SEQPAGAMENTO,
+NFCABAGRFIN_CPLT.SEQPAGAMENTO AS SEQ_CPLT,
+case when natdest.TIPODCTO = 'D' and nfcabdest.notaconf not in (399) then nfcabdest.nota else null end nota,
+(nfitemapartirde.quantidade) as bx,
+/* QUANTIDADE DA DEVOLUCAO (MESMA ORIGEM DO NF_DEST) */
+CASE WHEN nfcfg_u_dest.u_tipoop_id in (54) and nfcabdest.notaconf in (399) THEN nfitedest.QUANTIDADE ELSE NULL END QTD_DEST,
+/* QUANTIDADE DO COMPLEMENTO */
+NFCOMPLE.QUANTIDADE AS QTD_COMPLE
+FROM CONTRATONFITE
+
+INNER JOIN NFITEM
+ON  (NFITEM.ESTAB       = CONTRATONFITE.ESTABNOTA)
+AND (NFITEM.SEQNOTA     = CONTRATONFITE.SEQNOTA)
+AND (NFITEM.SEQNOTAITEM = CONTRATONFITE.SEQNOTAITEM)
+
+INNER JOIN NFCAB
+ON (NFCAB.ESTAB = CONTRATONFITE.ESTABNOTA)
+AND (NFCAB.SEQNOTA = CONTRATONFITE.SEQNOTA)
+AND (COALESCE(NFCAB.STATUS ,'X')<> 'C')
+AND NFCAB.NOTACONF NOT IN (385,388)
+
+LEFT JOIN NFCABAGRFIN 
+ON NFCAB.ESTAB = NFCABAGRFIN.ESTAB
+AND NFCAB.SEQNOTA = NFCABAGRFIN.SEQNOTA
+
+LEFT JOIN AGRFINDUPREC
+ON NFCABAGRFIN.ESTAB = AGRFINDUPREC.ESTAB
+AND NFCABAGRFIN.SEQPAGAMENTO = AGRFINDUPREC.SEQPAGAMENTO
+
+left join U_DESCARGA_TRADING on
+U_DESCARGA_TRADING.CHAVEACESSO = nfcab.CHAVEACESSONFE and
+U_DESCARGA_TRADING.estab = nfcab.estab
+    
+LEFT JOIN PDUPREC
+ON AGRFINDUPREC.ESTAB = PDUPREC.EMPRESA
+AND AGRFINDUPREC.DUPREC = PDUPREC.DUPREC
+
+INNER JOIN NFCFG ON
+NFCFG.NOTACONF = NFCAB.NOTACONF
+
+INNER JOIN natoperacao
+ON (NATOPERACAO.naturezadaoperacao = nfcfg.naturezadaoperacao)
+AND (natoperacao.entradasaida = NFCFG.entradasaida)
+
+INNER JOIN CONTRATO
+ON  (CONTRATO.ESTAB    = CONTRATONFITE.ESTAB)
+AND (CONTRATO.CONTRATO = CONTRATONFITE.CONTRATO)
+
+INNER JOIN CONTRATOCFG
+ON  (CONTRATOCFG.CONTCONF    = CONTRATO.CONTCONF)
+
+INNER JOIN NATAPARTIRDE ON
+    NATAPARTIRDE.NATUREZADAOPERACAO = natoperacao.NATUREZADAOPERACAO
+    AND NATAPARTIRDE.ENTRADASAIDA = natoperacao.ENTRADASAIDA
+    AND NATAPARTIRDE.NATOPERORIGEM = CONTRATOCFG.NATUREZA
+    AND NATAPARTIRDE.ENTRADASAIDAORIGEM = CONTRATOCFG.ENTRADASAIDA
+
+INNER JOIN SAFRAS ON
+SAFRAS.SAFRA = CONTRATO.SAFRA
+
+INNER JOIN CONTAMOV ON
+CONTAMOV.NUMEROCM = CONTRATO.NUMEROCM
+
+left join retenporto on retenporto.estab=nfitem.estab
+                        and retenporto.seqnota=nfitem.seqnota
+                        and retenporto.seqnotaitem=nfitem.seqnotaitem 
+                        
+left join nfitemapartirde on nfitemapartirde.estaborigem = nfitem.estab                        
+                          and nfitemapartirde.seqnotaorigem=nfitem.seqnota
+                        and nfitemapartirde.seqnotaitemorigem=nfitem.seqnotaitem
+                        
+left join nfcab nfcabori on nfcabori.estab = nfitemapartirde.estaborigem 
+                                and nfcabori.seqnota=nfitemapartirde.seqnotaorigem
+                            --    and nfiteori.seqnotaitem=nfitemapartirde.seqnotaitem 
+
+left join nfcab nfcabdest on nfcabdest.estab = nfitemapartirde.estab
+                                and nfcabdest.seqnota=nfitemapartirde.seqnota
+                            --    and nfcabdest.notaconf in (399)
+                            --    and nfiteori.seqnotaitem=nfitemapartirde.seqnotaitem
+
+left join nfitem nfitedest on nfitedest.estab = nfitemapartirde.estab
+                                and nfitedest.seqnota = nfitemapartirde.seqnota
+                                and nfitedest.seqnotaitem = nfitemapartirde.seqnotaitem
+
+left join nfitemcomplemento on nfitemcomplemento.estaborigem = nfcab.estab and 
+                               nfitemcomplemento.seqnotaorigem = nfcab.seqnota 
+
+left join nfcab complemento on complemento.estab = nfitemcomplemento.estab and 
+                               complemento.seqnota = nfitemcomplemento.seqnota   
+
+left join nfcfg nfcfgdest on nfcfgdest.NOTACONF = nfcabdest.NOTACONF
+left join natoperacao natdest on natdest.entradasaida = nfcfgdest.entradasaida
+    and natdest.NATUREZADAOPERACAO = nfcfgdest.NATUREZADAOPERACAO
+
+left join nfcfg_u nfcfg_u_dest on nfcfg_u_dest.notaconf = nfcfgdest.notaconf
+                        
+left join retenporto retenorigem on retenorigem.estab=nfitemapartirde.estab
+                                and retenorigem.seqnota=nfitemapartirde.seqnota
+                                and retenorigem.seqnotaitem=nfitemapartirde.seqnotaitem                          
+
+LEFT JOIN ITEMPREMB ON 
+    ITEMPREMB.ESTAB = NFITEM.ESTAB
+    AND ITEMPREMB.ITEM = NFITEM.ITEM
+    
+LEFT JOIN NFCAB_U ON
+    NFCAB_U.ESTAB = COMPLEMENTO.ESTAB
+    AND NFCAB_U.SEQNOTA = COMPLEMENTO.SEQNOTA
+
+LEFT JOIN NFITEM NFCOMPLE ON
+    NFCOMPLE.ESTAB = NFCAB_U.ESTAB
+    AND NFCOMPLE.SEQNOTA = NFCAB_U.SEQNOTA
+
+LEFT JOIN NFCABAGRFIN  NFCABAGRFIN_CPLT
+ON complemento.ESTAB = NFCABAGRFIN_CPLT.ESTAB
+AND complemento.SEQNOTA = NFCABAGRFIN_CPLT.SEQNOTA
+
+WHERE CONTRATO.ESTAB = $P{ESTAB} 
+AND CONTRATO.CONTRATO = $P{CONTRATO} 
+)
+SELECT
+    CTR_ESTAB,
+    NF_ESTAB,
+    NF_SEQ,
+    NF_CFG,
+    NF_DEST,
+    NF_COMPLE,
+    CASE WHEN RN = 1 AND DEVOLVIDO = 'N' THEN NF_ITEM_QTD ELSE NULL END NF_ITEM_QTD,
+    CASE WHEN RN = 1 THEN PESODESCARREGAMENTO ELSE NULL END PESODESCARREGAMENTO
+FROM(
+
+SELECT DISTINCT
+ROW_NUMBER()
+    OVER(
+        PARTITION BY CTR_ESTAB,NUMEROCM,CTR_SEQ,NF,NF_SEQ
+        ORDER BY CTR_ESTAB  ,NUMEROCM , CTR_SEQ ,NF,NF_SEQ
+        ) AS RN,
+DADOS.*,
+PESODESCARREGAMENTO - NF_ITEM_QTD AS PESO
+FROM(
+    SELECT
+    CTR_ESTAB,
+    NUMEROCM,
+    DTEMISSAO,
+    CTR_SEQ,
+    TP,
+    CTRORIGEM,
+    NF_SEQ,
+    NF_ESTAB,
+    NF_CFG,
+    NF,
+    NF_DEST,
+    nf_comple,
+    NF_DATA,
+    NF_STATUS,
+    NF_ITEM_QTD,
+    NF_VLUNIT,
+    NF_ITEM_VLR,
+    VLRCOMPLEMENTO,
+    SLD_NF_QTD,
+    case when NF_CFG <> 392 then pesodescarregamento else nvl(SUM(bx),0) end pesodescarregamento,
+    pesoretencao,
+    SLD_NF_VLR,
+    JUROS,
+    DESCONTO,
+    DEVOLVIDO,
+    DUPREC,
+    SEQPAGAMENTO,
+    nota,
+    SUM(bx) AS BX,
+    SEQ_CPLT,
+    QTD_DEST,
+    QTD_COMPLE
+    FROM CTR WHERE DEVOLVIDO = 'N'
+    GROUP BY
+    CTR_ESTAB,
+    NUMEROCM,
+    DTEMISSAO,
+    CTR_SEQ,
+    TP,
+    CTRORIGEM,
+    NF_SEQ,
+    NF_ESTAB,
+    NF_CFG,
+    NF,
+    NF_DEST,
+    nf_comple,
+    NF_DATA,
+    NF_STATUS,
+    NF_ITEM_QTD,
+    NF_VLUNIT,
+    NF_ITEM_VLR,
+    VLRCOMPLEMENTO,
+    SLD_NF_QTD,
+    pesodescarregamento,
+    pesoretencao,
+    SLD_NF_VLR,
+    JUROS,
+    DESCONTO,
+    DEVOLVIDO,
+    DUPREC,
+    SEQPAGAMENTO,
+    nota,
+    SEQ_CPLT,
+    QTD_DEST,
+    QTD_COMPLE
+    )DADOS
+
+)DADOS1
+        ) NC
+        GROUP BY NC.CTR_ESTAB, NC.NF_ESTAB, NC.NF_SEQ
+    ) NE
+) E]]>
+		</queryString>
+		<field name="KPI_DEV_NOTAS" class="java.math.BigDecimal"/>
+		<field name="KPI_DEV_PEND" class="java.math.BigDecimal"/>
+		<field name="KPI_DEV_VALOR" class="java.math.BigDecimal"/>
+		<field name="KPI_DEV_SALDO" class="java.math.BigDecimal"/>
+		<field name="KPI_CPL_NOTAS" class="java.math.BigDecimal"/>
+		<field name="KPI_CPL_PEND" class="java.math.BigDecimal"/>
+		<field name="KPI_CPL_VALOR" class="java.math.BigDecimal"/>
+		<field name="KPI_CPL_SALDO" class="java.math.BigDecimal"/>
+		<field name="KPI_DEV_NAO_EMIT" class="java.math.BigDecimal"/>
+		<field name="KPI_CPL_NAO_EMIT" class="java.math.BigDecimal"/>
+	</subDataset>
 	<subDataset name="FINANCEIRO" uuid="95b5f097-84d0-4694-a4fe-0669135d95ce">
 		<property name="com.jaspersoft.studio.data.defaultdataadapter" value="ORAPRD"/>
 		<property name="com.jaspersoft.studio.data.sql.tables" value=""/>
@@ -918,7 +1851,7 @@ AND NFCAB_DEST.NOTACONF = 286
     SELECT DISTINCT
         CONTRATONFITE.ESTAB, 
         CONTRATONFITE.CONTRATO, 
-        NFCAB.DTENTSAI, 
+        U_DESCARGA_TRADING.data as DTENTSAI, 
         CONTRATONFITE.SEQNOTA,
         CASE 
             WHEN NFCAB.NOTACONF IN (271, 276, 324, 325, 216) 
@@ -958,17 +1891,93 @@ AND NFCAB_DEST.NOTACONF = 286
         AND (AGRFINDUPREC.SEQPAGAMENTO = NFCABAGRFIN.SEQPAGAMENTO)
     LEFT JOIN VDUPREC ON (VDUPREC.EMPRESA = AGRFINDUPREC.ESTAB)
         AND (VDUPREC.DUPREC = AGRFINDUPREC.DUPREC)
+       left join U_DESCARGA_TRADING on
+        U_DESCARGA_TRADING.estab = nfcab.estab
+        and U_DESCARGA_TRADING.chaveacesso = nfcab.chaveacessonfe
     WHERE CONTRATOCFG.ENTRADASAIDA = 'S'
     AND CONTRATO.ESTAB = $P{ESTAB} 
     AND CONTRATO.CONTRATO = $P{CONTRATO}
-), 
+),
+BAIXAS_DUPPAG AS (
+    SELECT 
+    EMPRESA,
+    DUPPAG,
+    FORNECEDOR,
+    SUM(VALOR) AS VLR,
+    SUM(PPDUPPAG.VALOR * CASE WHEN PPDUPPAG.TIPOPAG IN ('P','J') THEN 1 ELSE -1 END) AS PAGO
+    FROM PPDUPPAG
+    WHERE PPDUPPAG.TIPOPAG = 'P'
+    AND 
+        (
+            EXISTS (
+                SELECT
+                1
+                FROM PPDUPPAD
+                 WHERE
+                 (PPDUPPAD.EMPRESA = PPDUPPAG.EMPRESA)
+                           AND (PPDUPPAD.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                           AND (PPDUPPAD.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                           AND (PPDUPPAD.DUPPAG = PPDUPPAG.DUPPAG)
+                           AND (PPDUPPAD.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+                )
+             OR
+             EXISTS (
+                 SELECT
+                 1
+                 FROM PPADUCM
+                 WHERE
+                 (PPADUCM.EMPRESA = PPDUPPAG.EMPRESA)
+                               AND (PPADUCM.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                               AND (PPADUCM.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                               AND (PPADUCM.DUPPAG = PPDUPPAG.DUPPAG)
+                               AND (PPADUCM.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+         
+                )
+            OR
+            EXISTS (
+                SELECT
+                1 
+                FROM PPDUPPADUP
+                WHERE (PPDUPPADUP.EMPRESA         = PPDUPPAG.EMPRESA)
+                        AND (PPDUPPADUP.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                        AND (PPDUPPADUP.FORNECEDOR         = PPDUPPAG.FORNECEDOR)
+                        AND (PPDUPPADUP.DUPPAG             = PPDUPPAG.DUPPAG)
+                        AND (PPDUPPADUP.SEQPAGTODU         = PPDUPPAG.SEQPAGTODU)
+                )
+            OR
+            EXISTS (
+                SELECT
+                1
+                FROM PPADUCHE
+                WHERE (PPADUCHE.EMPRESA = PPDUPPAG.EMPRESA)
+                            AND (PPADUCHE.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                            AND (PPADUCHE.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                            AND (PPADUCHE.DUPPAG = PPDUPPAG.DUPPAG)
+                            AND (PPADUCHE.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+            
+                )
+            OR
+            EXISTS (
+                SELECT
+                1
+                FROM PPADUCHR
+                WHERE (PPADUCHR.EMPRESA = PPDUPPAG.EMPRESA)
+                            AND (PPADUCHR.ESTABFORNECEDOR = PPDUPPAG.ESTABFORNECEDOR)
+                            AND (PPADUCHR.FORNECEDOR = PPDUPPAG.FORNECEDOR)
+                            AND (PPADUCHR.DUPPAG = PPDUPPAG.DUPPAG)
+                            AND (PPADUCHR.SEQPAGTODU = PPDUPPAG.SEQPAGTODU)
+                )
+        ) GROUP BY EMPRESA,
+    DUPPAG,
+    FORNECEDOR
+),
 CTE_NFITEMAPARTIRDE AS (
     SELECT DISTINCT
         nfcab_dest.ESTAB, 
         nfite_dest.CONTRATO, 
         nfcab_dest.DTENTSAI, 
         nfcab_dest.SEQNOTA,
-        COALESCE(VDUPPAG.DUPPAG, CONTAMOVLAN.NRODOCTO) AS DUPREC,
+        COALESCE(PDUPPAGA.DUPPAG, CONTAMOVLAN.NRODOCTO) AS DUPREC,
         CONTAMOVLAN.VENCIMENTO AS DTVENCTO,
         CASE 
             WHEN NFCAB_DEST.NOTACONF = 286 
@@ -978,7 +1987,7 @@ CTE_NFITEMAPARTIRDE AS (
         CASE 
             WHEN CONTAMOVLAN.SITUACAO = 'B' 
             THEN 0 
-            ELSE VDUPPAG.SALDO 
+            ELSE PDUPPAGA.VALOR - NVL(BAIXAS_DUPPAG.VLR,0)
         END AS SALDO,
         CASE 
             WHEN CONTAMOVLAN.SITUACAO = 'B' 
@@ -989,8 +1998,8 @@ CTE_NFITEMAPARTIRDE AS (
                  END
             ELSE CASE 
                      WHEN NFCAB_DEST.NOTACONF = 286 
-                     THEN (VDUPPAG.VALOR - VDUPPAG.SALDO) * -1 
-                     ELSE (VDUPPAG.VALOR - VDUPPAG.SALDO) 
+                     THEN (PDUPPAGA.VALOR - NVL(BAIXAS_DUPPAG.VLR,0)) * -1 
+                     ELSE (PDUPPAGA.VALOR - NVL(BAIXAS_DUPPAG.VLR,0)) 
                  END 
         END AS RECEBIDO
     FROM NFITEMAPARTIRDE
@@ -1015,37 +2024,35 @@ CTE_NFITEMAPARTIRDE AS (
     LEFT JOIN CONTAMOVDUPP ON (CONTAMOVDUPP.ESTAB = CONTAMOVLAN.ESTAB)
         AND (CONTAMOVDUPP.NUMEROCM = CONTAMOVLAN.NUMEROCM)
         AND (CONTAMOVDUPP.SEQCM = CONTAMOVLAN.SEQCM)
-    LEFT JOIN VDUPPAG ON (VDUPPAG.EMPRESA = CONTAMOVDUPP.ESTAB)
-        AND (VDUPPAG.DUPPAG = CONTAMOVDUPP.DUPPAG)
+    LEFT JOIN PDUPPAGA ON (PDUPPAGA.EMPRESA = CONTAMOVDUPP.ESTAB)
+        AND (PDUPPAGA.FORNECEDOR = CONTAMOVDUPP.FORNECEDOR)
+        AND (PDUPPAGA.DUPPAG = CONTAMOVDUPP.DUPPAG)
+    LEFT JOIN BAIXAS_DUPPAG ON
+        (PDUPPAGA.EMPRESA = BAIXAS_DUPPAG.EMPRESA)
+        AND (PDUPPAGA.FORNECEDOR = BAIXAS_DUPPAG.FORNECEDOR)
+        AND (PDUPPAGA.DUPPAG = BAIXAS_DUPPAG.DUPPAG)
     WHERE CONTRATO.ESTAB = $P{ESTAB} 
     AND CONTRATO.CONTRATO = $P{CONTRATO}
     AND NFCAB_DEST.NOTACONF = 286
 ),
-
 CTE_CONTRATO_ENT AS (SELECT DISTINCT
         CONTRATONFITE.ESTAB, 
         CONTRATONFITE.CONTRATO, 
-        NFCAB.DTENTSAI, 
+        U_DESCARGA_TRADING.data as DTENTSAI, 
         CONTRATONFITE.SEQNOTA,
         AGRFINDUPPAG.DUPPAG AS DUPREC,
         PDUPPAGA.DTVENCTO AS DTVENCTO,
-        PDUPPAGA.VALOR,
+        nvl(PDUPPAGA.VALOR,nfcab.valor) as valor,
         CASE 
             WHEN PDUPPAGA.QUITADA = 'S' 
             THEN 0 
-            ELSE (SELECT COALESCE(PNSALDODUPPAG,0)
-                        FROM TABLE (PSALDODUPPAG (PDUPPAGA.EMPRESA, PDUPPAGA.ESTABFORNECEDOR,
-                          PDUPPAGA.FORNECEDOR, PDUPPAGA.DUPPAG, 0, CURRENT_DATE + 10000 ) ) PNSALDODUPPAG
-                        ) 
+            ELSE PDUPPAGA.VALOR - NVL(BAIXAS_DUPPAG.VLR,0)
         END AS SALDO,
         CASE 
             WHEN PDUPPAGA.QUITADA = 'S' 
             THEN PDUPPAGA.VALOR * -1 
             ELSE 
-            (PDUPPAGA.VALOR - (SELECT COALESCE(PNSALDODUPPAG,0)
-                                    FROM TABLE (PSALDODUPPAG (PDUPPAGA.EMPRESA, PDUPPAGA.ESTABFORNECEDOR,
-                                      PDUPPAGA.FORNECEDOR, PDUPPAGA.DUPPAG, 0, CURRENT_DATE + 10000 ) ) PNSALDODUPPAG
-                                    ) ) * -1 
+            (NVL(BAIXAS_DUPPAG.VLR,0) ) * -1 
             END RECEBIDO
     FROM CONTRATONFITE
     INNER JOIN NFCAB ON (NFCAB.ESTAB = CONTRATONFITE.ESTABNOTA)
@@ -1061,7 +2068,14 @@ CTE_CONTRATO_ENT AS (SELECT DISTINCT
         AND (AGRFINDUPPAG.SEQPAGAMENTO = NFCABAGRFIN.SEQPAGAMENTO)
     LEFT JOIN PDUPPAGA ON (PDUPPAGA.EMPRESA = AGRFINDUPPAG.ESTAB)
         AND (PDUPPAGA.FORNECEDOR = AGRFINDUPPAG.FORNECEDOR)
-        AND (PDUPPAGA.DUPPAG = AGRFINDUPPAG.DUPPAG)    
+        AND (PDUPPAGA.DUPPAG = AGRFINDUPPAG.DUPPAG)
+    LEFT JOIN BAIXAS_DUPPAG ON
+        (PDUPPAGA.EMPRESA = BAIXAS_DUPPAG.EMPRESA)
+        AND (PDUPPAGA.FORNECEDOR = BAIXAS_DUPPAG.FORNECEDOR)
+        AND (PDUPPAGA.DUPPAG = BAIXAS_DUPPAG.DUPPAG)
+       left join U_DESCARGA_TRADING on
+        U_DESCARGA_TRADING.estab = nfcab.estab
+        and U_DESCARGA_TRADING.chaveacesso = nfcab.chaveacessonfe
 
     WHERE CONTRATOCFG.ENTRADASAIDA = 'E'
     AND CONTRATO.ESTAB = $P{ESTAB} 
@@ -1091,12 +2105,27 @@ ORDER BY DADOS1.ESTAB, DADOS1.CONTRATO, DADOS1.DTENTSAI, DADOS1.SEQNOTA]]>
 		<field name="RECEBIDO" class="java.math.BigDecimal">
 			<property name="com.jaspersoft.studio.field.label" value="RECEBIDO"/>
 		</field>
+		<field name="DTENTSAI" class="java.sql.Timestamp">
+			<property name="com.jaspersoft.studio.field.label" value="DTENTSAI"/>
+		</field>
+		<variable name="VALOR_DATA" class="java.math.BigDecimal" resetType="Group" resetGroup="FIN_DATA" calculation="Sum">
+			<variableExpression><![CDATA[$F{VALOR}]]></variableExpression>
+		</variable>
+		<variable name="RECEBIDO_DATA" class="java.math.BigDecimal" resetType="Group" resetGroup="FIN_DATA" calculation="Sum">
+			<variableExpression><![CDATA[$F{RECEBIDO}]]></variableExpression>
+		</variable>
+		<variable name="SALDO_DATA" class="java.math.BigDecimal" resetType="Group" resetGroup="FIN_DATA" calculation="Sum">
+			<variableExpression><![CDATA[$F{SALDO}]]></variableExpression>
+		</variable>
 		<variable name="SALDO1" class="java.math.BigDecimal" calculation="Sum">
 			<variableExpression><![CDATA[$F{SALDO}]]></variableExpression>
 		</variable>
 		<variable name="RECEBIDO1" class="java.math.BigDecimal" calculation="Sum">
 			<variableExpression><![CDATA[$F{RECEBIDO}]]></variableExpression>
 		</variable>
+		<group name="FIN_DATA">
+			<groupExpression><![CDATA[$F{DTENTSAI}]]></groupExpression>
+		</group>
 	</subDataset>
 	<parameter name="DTINI" class="java.util.Date"/>
 	<parameter name="DTFIM" class="java.util.Date"/>
@@ -1151,7 +2180,7 @@ SELECT
     END DTPGTO,
     CONTRATO.DTVENCTO,
     CONTRATO.DTMOVSALDO AS CTR_DT_VIG_INI,
-    CONTRATO.DATALIMITEENT AS CTR_DT_VIG_FIN,
+    CONTRATO.dtlimentimp AS CTR_DT_VIG_FIN,
     SAFRAS.DESCRICAO AS CTR_SAFRA,
     /* PESSOA */
     CONTAMOV.NUMEROCM,
@@ -1386,7 +2415,7 @@ SELECT
     END DTPGTO,
     CONTRATO.DTVENCTO,
     CONTRATO.DTMOVSALDO AS CTR_DT_VIG_INI,
-    CONTRATO.DATALIMITEENT AS CTR_DT_VIG_FIN,
+    CONTRATO.dtlimentimp AS CTR_DT_VIG_FIN,
     SAFRAS.DESCRICAO AS CTR_SAFRA,
     /* PESSOA */
     CONTAMOV.NUMEROCM,
@@ -1786,33 +2815,6 @@ CTR_SEQ]]>
 					</textElement>
 					<text><![CDATA[Vlr. Unit.:]]></text>
 				</staticText>
-				<staticText>
-					<reportElement x="667" y="0" width="57" height="14" uuid="1c296078-f4f7-4c59-837a-f38720570614">
-						<property name="com.jaspersoft.studio.unit.height" value="px"/>
-					</reportElement>
-					<textElement>
-						<font size="9" isBold="true"/>
-					</textElement>
-					<text><![CDATA[Status Ass.:]]></text>
-				</staticText>
-				<staticText>
-					<reportElement x="667" y="14" width="57" height="14" uuid="fc08fa4f-643b-48e7-97f1-bf826bc30d6b">
-						<property name="com.jaspersoft.studio.unit.height" value="px"/>
-					</reportElement>
-					<textElement>
-						<font size="9" isBold="true"/>
-					</textElement>
-					<text><![CDATA[Status Apr.:]]></text>
-				</staticText>
-				<staticText>
-					<reportElement x="667" y="28" width="57" height="14" uuid="c78375e6-c76d-45dd-b18c-ac046977c638">
-						<property name="com.jaspersoft.studio.unit.height" value="px"/>
-					</reportElement>
-					<textElement>
-						<font size="9" isBold="true"/>
-					</textElement>
-					<text><![CDATA[Status Fat.:]]></text>
-				</staticText>
 				<textField textAdjust="ScaleFont">
 					<reportElement x="102" y="0" width="45" height="14" uuid="66d8fcc5-eb6c-4cf0-9751-9a72433bb72c"/>
 					<textFieldExpression><![CDATA[$F{CTR_CN}]]></textFieldExpression>
@@ -1861,18 +2863,6 @@ CTR_SEQ]]>
 				<textField textAdjust="ScaleFont">
 					<reportElement x="593" y="28" width="66" height="14" uuid="2a663fdc-cbcc-48e9-ab3c-bfe9b94ab80a"/>
 					<textFieldExpression><![CDATA[$F{UNIT}]]></textFieldExpression>
-				</textField>
-				<textField textAdjust="ScaleFont" pattern="¤#,##0.00;¤-#,##0.00">
-					<reportElement x="724" y="0" width="78" height="14" uuid="79b74086-e43b-4bb4-96dd-c7740533c006"/>
-					<textFieldExpression><![CDATA[$F{STATUSASS}]]></textFieldExpression>
-				</textField>
-				<textField textAdjust="ScaleFont" pattern="¤#,##0.00;¤-#,##0.00">
-					<reportElement x="724" y="14" width="78" height="14" uuid="c999f8cf-fe94-4396-b1eb-4faa9ee88438"/>
-					<textFieldExpression><![CDATA[$F{STATUSAPROV}]]></textFieldExpression>
-				</textField>
-				<textField textAdjust="ScaleFont" pattern="¤#,##0.00;¤-#,##0.00">
-					<reportElement x="724" y="28" width="78" height="14" uuid="3f3945d8-52b4-421f-8e75-db84c6089d64"/>
-					<textFieldExpression><![CDATA[$F{STATUSFAT}]]></textFieldExpression>
 				</textField>
 				<line>
 					<reportElement x="1" y="42" width="800" height="1" uuid="2f689cf4-5309-4223-978f-f6e99d4e083b">
@@ -2253,7 +3243,7 @@ CTR_SEQ]]>
 			</band>
 		</groupHeader>
 		<groupFooter>
-			<band height="123">
+			<band height="173">
 				<textField textAdjust="ScaleFont">
 					<reportElement mode="Opaque" x="0" y="1" width="803" height="14" forecolor="#000000" backcolor="#919191" uuid="5f3d6167-38c9-42dc-954b-9166228cc969">
 						<property name="com.jaspersoft.studio.unit.height" value="px"/>
@@ -2406,8 +3396,246 @@ CTR_SEQ]]>
 						</jr:column>
 					</jr:table>
 				</componentElement>
+				<componentElement>
+					<reportElement x="0" y="58" width="800" height="46" uuid="6168225d-3d1a-465c-b802-6927024b8078">
+						<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.FreeLayout"/>
+					</reportElement>
+					<jr:list xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd" printOrder="Vertical">
+						<datasetRun subDataset="CONTROLEFISCAL_KPI" uuid="5bc63b8d-7958-46b7-8086-2cb83164a7d1">
+							<datasetParameter name="ESTAB">
+								<datasetParameterExpression><![CDATA[$F{ESTAB}]]></datasetParameterExpression>
+							</datasetParameter>
+							<datasetParameter name="CONTRATO">
+								<datasetParameterExpression><![CDATA[$F{CTR_SEQ}]]></datasetParameterExpression>
+							</datasetParameter>
+							<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+						</datasetRun>
+						<jr:listContents height="46" width="800">
+							<staticText>
+								<reportElement mode="Opaque" x="0" y="0" width="395" height="14" backcolor="#F1F2F2" uuid="56a08ffa-8352-4183-bb1b-4f5318a5773a"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[DEVOLUÇÕES]]></text>
+							</staticText>
+							<staticText>
+								<reportElement x="0" y="16" width="79" height="14" uuid="6c54013e-1e58-416a-b55f-e922ef5b5f4c"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Notas]]></text>
+							</staticText>
+							<textField pattern="#,##0">
+								<reportElement x="0" y="31" width="79" height="14" uuid="10f3df0f-6835-45f8-bf09-c8ba4e2adf28"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_DEV_NOTAS}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="79" y="16" width="79" height="14" uuid="46cae523-84ad-447e-b1d4-d46fd7b0afd9"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Não Emitidas]]></text>
+							</staticText>
+							<textField pattern="#,##0">
+								<reportElement x="79" y="31" width="79" height="14" uuid="bdc220d9-edea-4421-8f0c-4a32d2a551ac"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_DEV_NAO_EMIT}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="158" y="16" width="79" height="14" uuid="4bd5596a-2aed-4c4b-8af9-5ff5402d200b"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Pendentes]]></text>
+							</staticText>
+							<textField pattern="#,##0">
+								<reportElement x="158" y="31" width="79" height="14" uuid="09b7180d-999e-4a54-bf4a-d02dabc475b9"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_DEV_PEND}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="237" y="16" width="79" height="14" uuid="13cb904d-15d2-4c66-886d-bcbac7595798"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Valor Total]]></text>
+							</staticText>
+							<textField pattern="#,##0.00">
+								<reportElement x="237" y="31" width="79" height="14" uuid="f530ac35-d7b7-4d5a-b9bd-408677b0e4bd"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_DEV_VALOR}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="316" y="16" width="79" height="14" uuid="5b8b4f52-7d6c-4b9f-a531-104426ef505c"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Saldo Pendente]]></text>
+							</staticText>
+							<textField pattern="#,##0.00">
+								<reportElement x="316" y="31" width="79" height="14" uuid="37538598-d808-4224-9852-e97753ab4af0"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_DEV_SALDO}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement mode="Opaque" x="405" y="0" width="395" height="14" backcolor="#F1F2F2" uuid="d3b36ea3-9958-4b8d-bdb3-18b9870e5438"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[COMPLEMENTOS]]></text>
+							</staticText>
+							<staticText>
+								<reportElement x="405" y="16" width="79" height="14" uuid="e7f41142-bc41-4671-8aba-bf09adfa85e2"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Notas]]></text>
+							</staticText>
+							<textField pattern="#,##0">
+								<reportElement x="405" y="31" width="79" height="14" uuid="1392e684-d7f4-4924-839b-eb5c19eacd1a"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_CPL_NOTAS}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="484" y="16" width="79" height="14" uuid="93a792c3-5b76-4add-accd-c3984fb93851"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Não Emitidas]]></text>
+							</staticText>
+							<textField pattern="#,##0">
+								<reportElement x="484" y="31" width="79" height="14" uuid="9ba0b172-046f-4ef6-9ffb-69ce1226787a"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_CPL_NAO_EMIT}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="563" y="16" width="79" height="14" uuid="229afd73-925c-4281-8255-387bd9642c90"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Pendentes]]></text>
+							</staticText>
+							<textField pattern="#,##0">
+								<reportElement x="563" y="31" width="79" height="14" uuid="3f59e1f6-170e-41bd-8810-fa2be58de9c4"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_CPL_PEND}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="642" y="16" width="79" height="14" uuid="ab9b930b-3310-47fb-a6e3-6c3c38e99b82"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Valor Total]]></text>
+							</staticText>
+							<textField pattern="#,##0.00">
+								<reportElement x="642" y="31" width="79" height="14" uuid="23bf3d90-0856-4be2-9686-3399d5ae5f8b"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_CPL_VALOR}]]></textFieldExpression>
+							</textField>
+							<staticText>
+								<reportElement x="721" y="16" width="79" height="14" uuid="8bc4e5a0-d917-4b31-a40c-b3b20c44a9cd"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9" isBold="true"/>
+								</textElement>
+								<text><![CDATA[Saldo Pendente]]></text>
+							</staticText>
+							<textField pattern="#,##0.00">
+								<reportElement x="721" y="31" width="79" height="14" uuid="78f80163-88fc-4e46-a2f7-2d46aeb5807f"/>
+								<box>
+									<pen lineWidth="0.75" lineColor="#BFBFBF"/>
+								</box>
+								<textElement textAlignment="Center">
+									<font size="9"/>
+								</textElement>
+								<textFieldExpression><![CDATA[$F{KPI_CPL_SALDO}]]></textFieldExpression>
+							</textField>
+						</jr:listContents>
+					</jr:list>
+				</componentElement>
 				<textField textAdjust="ScaleFont">
-					<reportElement mode="Opaque" x="0" y="54" width="803" height="14" forecolor="#000000" backcolor="#919191" uuid="c12e295c-ecd0-42da-aa5c-336131cba1c4">
+					<reportElement mode="Opaque" x="0" y="104" width="803" height="14" forecolor="#000000" backcolor="#919191" uuid="c12e295c-ecd0-42da-aa5c-336131cba1c4">
 						<property name="com.jaspersoft.studio.unit.height" value="px"/>
 					</reportElement>
 					<textElement textAlignment="Center">
@@ -2416,7 +3644,7 @@ CTR_SEQ]]>
 					<textFieldExpression><![CDATA["Notas Fiscais Vinculadas ao Contrato"]]></textFieldExpression>
 				</textField>
 				<componentElement>
-					<reportElement x="0" y="84" width="579" height="38" uuid="f026509a-13ea-4257-a421-8bccf6716c85">
+					<reportElement x="0" y="134" width="793" height="38" uuid="f026509a-13ea-4257-a421-8bccf6716c85">
 						<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
 						<property name="com.jaspersoft.studio.table.style.table_header" value="Table_TH"/>
 						<property name="com.jaspersoft.studio.table.style.column_header" value="Table_CH"/>
@@ -2525,7 +3753,7 @@ CTR_SEQ]]>
 								<textField textAdjust="ScaleFont" evaluationTime="Report" pattern="#,##0.00">
 									<reportElement x="0" y="0" width="43" height="14" uuid="f35c2ab4-bf81-4b59-9f6e-118cb41de5b1"/>
 									<textElement textAlignment="Right">
-										<font size="9" isBold="true"/>
+										<font fontName="SansSerif" size="9" isBold="true"/>
 									</textElement>
 									<textFieldExpression><![CDATA[$V{NF_ITEM_QTD1}]]></textFieldExpression>
 								</textField>
@@ -2533,13 +3761,13 @@ CTR_SEQ]]>
 							<jr:groupFooter groupName="NFDATA">
 								<jr:cell height="14" rowSpan="1">
 									<textField textAdjust="ScaleFont" pattern="#,##0.00">
-										<reportElement mode="Opaque" x="0" y="0" width="43" height="14" backcolor="#F1F2F2" uuid="dd9ddff7-a9f8-49c4-bedb-ab1d898fd199"/>
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="43" height="14" backcolor="#F1F2F2" uuid="dd9ddff7-a9f8-49c4-bedb-ab1d898fd199"/>
 										<box>
 											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement textAlignment="Right">
-											<font size="9" isBold="true"/>
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
 										</textElement>
 										<textFieldExpression><![CDATA[$V{NF_ITEM_QTD_G}]]></textFieldExpression>
 									</textField>
@@ -2574,7 +3802,7 @@ CTR_SEQ]]>
 								<textField textAdjust="ScaleFont" evaluationTime="Report" pattern="#,##0.00">
 									<reportElement x="0" y="0" width="65" height="14" uuid="a9188845-0fa4-430a-bb30-6560d91c8b0d"/>
 									<textElement textAlignment="Right">
-										<font size="9" isBold="true"/>
+										<font fontName="SansSerif" size="9" isBold="true"/>
 									</textElement>
 									<textFieldExpression><![CDATA[$V{NF_ITEM_VLR1}]]></textFieldExpression>
 								</textField>
@@ -2582,13 +3810,13 @@ CTR_SEQ]]>
 							<jr:groupFooter groupName="NFDATA">
 								<jr:cell height="14" rowSpan="1">
 									<textField textAdjust="ScaleFont" pattern="#,##0.00">
-										<reportElement mode="Opaque" x="0" y="0" width="65" height="14" backcolor="#F1F2F2" uuid="95092ce2-dec3-4fd7-81f5-59593b6f6a11"/>
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="65" height="14" backcolor="#F1F2F2" uuid="95092ce2-dec3-4fd7-81f5-59593b6f6a11"/>
 										<box>
 											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement textAlignment="Right">
-											<font size="9" isBold="true"/>
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
 										</textElement>
 										<textFieldExpression><![CDATA[$V{NF_ITEM_VLR_G}]]></textFieldExpression>
 									</textField>
@@ -2624,7 +3852,7 @@ CTR_SEQ]]>
 								<textField textAdjust="ScaleFont" evaluationTime="Report" pattern="#,##0.00">
 									<reportElement x="0" y="0" width="51" height="14" uuid="972c13cb-d163-4bdd-bcb6-e5b1d5a0bbd5"/>
 									<textElement textAlignment="Right">
-										<font size="9" isBold="true"/>
+										<font fontName="SansSerif" size="9" isBold="true"/>
 									</textElement>
 									<textFieldExpression><![CDATA[$V{PESODESCARREGAMENTO1}]]></textFieldExpression>
 								</textField>
@@ -2632,13 +3860,13 @@ CTR_SEQ]]>
 							<jr:groupFooter groupName="NFDATA">
 								<jr:cell height="14" rowSpan="1">
 									<textField textAdjust="ScaleFont" pattern="#,##0.00">
-										<reportElement mode="Opaque" x="0" y="0" width="51" height="14" backcolor="#F1F2F2" uuid="d35cb57f-ef94-469b-8974-c36696677ed0"/>
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="51" height="14" backcolor="#F1F2F2" uuid="d35cb57f-ef94-469b-8974-c36696677ed0"/>
 										<box>
 											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement textAlignment="Right">
-											<font size="9" isBold="true"/>
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
 										</textElement>
 										<textFieldExpression><![CDATA[$V{PESODESCARREGAMENTO_G}]]></textFieldExpression>
 									</textField>
@@ -2667,13 +3895,50 @@ CTR_SEQ]]>
 								</textField>
 							</jr:detailCell>
 						</jr:column>
+						<jr:column width="43" uuid="7f1a2c3d-4e5f-6789-abcd-0123456789ef">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column9"/>
+							<jr:tableHeader height="14" rowSpan="1"/>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1">
+									<staticText>
+										<reportElement mode="Opaque" x="0" y="0" width="43" height="14" backcolor="#F1F2F2" uuid="67ff7dd4-992a-4837-b1f3-9a027d86a9cf"/>
+										<box>
+											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
+											<bottomPen lineWidth="1.0"/>
+										</box>
+										<textElement>
+											<font isBold="true"/>
+										</textElement>
+										<text><![CDATA[]]></text>
+									</staticText>
+								</jr:cell>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1">
+								<staticText>
+									<reportElement x="0" y="0" width="43" height="12" uuid="5c3d4e5f-6789-4abc-def0-3456789012cd"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<text><![CDATA[Retorno]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="12">
+								<textField textAdjust="ScaleFont" pattern="#,##0">
+									<reportElement x="0" y="0" width="43" height="12" uuid="3d4e5f67-89ab-4cde-f012-4567890123de"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$F{NF_DEV_QTD}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
 						<jr:column width="57" uuid="23d3ae51-dfe2-4545-a9c3-aa36fd8304f3">
 							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column6"/>
 							<jr:tableHeader height="14" rowSpan="1">
 								<textField evaluationTime="Report" pattern="#,##0.00">
 									<reportElement x="0" y="0" width="57" height="14" uuid="41947f22-88ac-4bb3-9a6d-0493a90e5863"/>
 									<textElement textAlignment="Right">
-										<font size="9"/>
+										<font fontName="SansSerif" size="9" isBold="true"/>
 									</textElement>
 									<textFieldExpression><![CDATA[$V{DIF_PESO_1}]]></textFieldExpression>
 								</textField>
@@ -2681,13 +3946,13 @@ CTR_SEQ]]>
 							<jr:groupFooter groupName="NFDATA">
 								<jr:cell height="14" rowSpan="1">
 									<textField pattern="#,##0.00">
-										<reportElement mode="Opaque" x="0" y="0" width="57" height="14" backcolor="#F1F2F2" uuid="f9f0dbae-7034-4b68-86d8-d07504ae83aa"/>
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="57" height="14" backcolor="#F1F2F2" uuid="f9f0dbae-7034-4b68-86d8-d07504ae83aa"/>
 										<box>
 											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement textAlignment="Right">
-											<font size="9" isBold="true"/>
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
 										</textElement>
 										<textFieldExpression><![CDATA[$V{DIF_PESO_G}]]></textFieldExpression>
 									</textField>
@@ -2709,6 +3974,51 @@ CTR_SEQ]]>
 										<font size="9"/>
 									</textElement>
 									<textFieldExpression><![CDATA[$V{DIF_PESO}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="36" uuid="46ee5a9b-d256-4267-b40c-c1d24e3ec2e3">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column10"/>
+							<jr:tableHeader height="14" rowSpan="1">
+								<textField evaluationTime="Report" pattern="#,##0.00">
+									<reportElement x="0" y="0" width="36" height="14" uuid="3c4ea364-e58e-4b72-a453-043d7f083076"/>
+									<textElement textAlignment="Right">
+										<font fontName="SansSerif" size="9" isBold="true"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$V{DIF_VALOR_1}]]></textFieldExpression>
+								</textField>
+							</jr:tableHeader>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1">
+									<textField pattern="#,##0.00">
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="36" height="14" backcolor="#F1F2F2" uuid="633704a8-680d-4fb6-9464-9ce72abb57dc"/>
+										<box>
+											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
+											<bottomPen lineWidth="1.0"/>
+										</box>
+										<textElement textAlignment="Right">
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
+										</textElement>
+										<textFieldExpression><![CDATA[$V{DIF_VALOR_G}]]></textFieldExpression>
+									</textField>
+								</jr:cell>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1">
+								<staticText>
+									<reportElement x="0" y="0" width="36" height="12" uuid="ed588173-cf77-427c-b16c-37bac9ad8540"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<text><![CDATA[Dif. Valor]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="12">
+								<textField pattern="#,##0.00">
+									<reportElement x="0" y="0" width="36" height="12" uuid="bfa186e3-71e1-4e41-8fb3-7ec06d619ead"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$V{DIF_VALOR}]]></textFieldExpression>
 								</textField>
 							</jr:detailCell>
 						</jr:column>
@@ -2751,6 +4061,45 @@ CTR_SEQ]]>
 								</textField>
 							</jr:detailCell>
 						</jr:column>
+						<jr:column width="43" uuid="def4a6d9-d9c0-4539-8ff8-b9b3b158dacd">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="QtdDevolucao"/>
+							<jr:tableHeader height="14" rowSpan="1">
+								<property name="com.jaspersoft.studio.unit.width" value="px"/>
+							</jr:tableHeader>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1">
+									<staticText>
+										<reportElement mode="Opaque" x="0" y="0" width="43" height="14" backcolor="#F1F2F2" uuid="f738ed7d-36a5-422d-ac21-3b0b181ac3e1"/>
+										<box>
+											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
+											<bottomPen lineWidth="1.0"/>
+										</box>
+										<textElement>
+											<font isBold="true"/>
+										</textElement>
+										<text><![CDATA[]]></text>
+									</staticText>
+								</jr:cell>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1">
+								<staticText>
+									<reportElement x="0" y="0" width="43" height="12" uuid="d616a08c-5317-4b8c-aabd-e83510be921e"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<text><![CDATA[Qtd. Dev.]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="12">
+								<textField pattern="#,##0.00">
+									<reportElement x="0" y="0" width="43" height="12" uuid="d9480554-357a-4c62-a9b5-6094d84f6762"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$F{QTD_DEST}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
 						<jr:column width="60" uuid="855c4814-0861-4b25-a879-d795ba471038">
 							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column8"/>
 							<jr:tableHeader height="14" rowSpan="1"/>
@@ -2763,7 +4112,7 @@ CTR_SEQ]]>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement>
-											<font isBold="true"/>
+											<font fontName="SansSerif" isBold="true"/>
 										</textElement>
 										<text><![CDATA[]]></text>
 									</staticText>
@@ -2779,7 +4128,7 @@ CTR_SEQ]]>
 								</staticText>
 							</jr:columnHeader>
 							<jr:detailCell height="12">
-								<textField evaluationTime="Report">
+								<textField>
 									<reportElement x="0" y="0" width="60" height="12" uuid="f32d0945-0d4b-4632-8067-d830d69e496f"/>
 									<textElement textAlignment="Right">
 										<font size="9"/>
@@ -2788,58 +4137,104 @@ CTR_SEQ]]>
 								</textField>
 							</jr:detailCell>
 						</jr:column>
-						<jr:column width="36" uuid="46ee5a9b-d256-4267-b40c-c1d24e3ec2e3">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column9"/>
-							<jr:tableHeader height="14" rowSpan="1">
-								<textField evaluationTime="Report" pattern="#,##0.00">
-									<reportElement x="0" y="0" width="36" height="14" uuid="3c4ea364-e58e-4b72-a453-043d7f083076"/>
+						<jr:column width="50" uuid="524f1280-632c-43ea-bff8-5b47f4c812bc">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="QtdComplemento"/>
+							<jr:tableHeader height="14" rowSpan="1"/>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1">
+									<staticText>
+										<reportElement mode="Opaque" x="0" y="0" width="50" height="14" backcolor="#F1F2F2" uuid="edce2d0a-e2e5-4b3b-9254-46afda8587d6"/>
+										<box>
+											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
+											<bottomPen lineWidth="1.0"/>
+										</box>
+										<textElement>
+											<font fontName="SansSerif" isBold="true"/>
+										</textElement>
+										<text><![CDATA[]]></text>
+									</staticText>
+								</jr:cell>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1">
+								<staticText>
+									<reportElement x="0" y="0" width="50" height="12" uuid="726fe0eb-f660-485d-9436-e4c02cf79ea8"/>
 									<textElement textAlignment="Right">
 										<font size="9"/>
 									</textElement>
-									<textFieldExpression><![CDATA[$V{DIF_VALOR_1}]]></textFieldExpression>
+									<text><![CDATA[Qtd. Compl.]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="12">
+								<textField pattern="#,##0.00">
+									<reportElement x="0" y="0" width="50" height="12" uuid="d63ffd60-df6f-412c-a596-a35f75c7db34"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$F{QTD_COMPLE}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="50" uuid="78e39a9f-ad3b-49d5-91db-5daa260039fd">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="DifAudit"/>
+							<jr:tableHeader height="14" rowSpan="1">
+								<textField evaluationTime="Report" pattern="#,##0.00">
+									<reportElement x="0" y="0" width="50" height="14" uuid="a85ad6e2-02c7-4198-910a-53a8d4d3199e"/>
+									<textElement textAlignment="Right">
+										<font fontName="SansSerif" size="9" isBold="true"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$V{DIF_AUDIT_1}]]></textFieldExpression>
 								</textField>
 							</jr:tableHeader>
 							<jr:groupFooter groupName="NFDATA">
 								<jr:cell height="14" rowSpan="1">
 									<textField pattern="#,##0.00">
-										<reportElement mode="Opaque" x="0" y="0" width="36" height="14" backcolor="#F1F2F2" uuid="633704a8-680d-4fb6-9464-9ce72abb57dc"/>
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="50" height="14" backcolor="#F1F2F2" uuid="595b00ae-1de3-4482-8621-9e4ddae7b764"/>
 										<box>
 											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement textAlignment="Right">
-											<font size="9" isBold="true"/>
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
 										</textElement>
-										<textFieldExpression><![CDATA[$V{DIF_VALOR_G}]]></textFieldExpression>
+										<textFieldExpression><![CDATA[$V{DIF_AUDIT_G}]]></textFieldExpression>
 									</textField>
 								</jr:cell>
 							</jr:groupFooter>
 							<jr:columnHeader height="12" rowSpan="1">
 								<staticText>
-									<reportElement x="0" y="0" width="36" height="12" uuid="ed588173-cf77-427c-b16c-37bac9ad8540"/>
+									<reportElement x="0" y="0" width="50" height="12" uuid="ba99aa04-a939-42ab-8cdb-0f0f8945646c"/>
 									<textElement textAlignment="Right">
 										<font size="9"/>
 									</textElement>
-									<text><![CDATA[Dif. Valor]]></text>
+									<text><![CDATA[Dif. Audit]]></text>
 								</staticText>
 							</jr:columnHeader>
 							<jr:detailCell height="12">
 								<textField pattern="#,##0.00">
-									<reportElement x="0" y="0" width="36" height="12" uuid="bfa186e3-71e1-4e41-8fb3-7ec06d619ead"/>
+									<reportElement x="0" y="0" width="50" height="12" uuid="0fe7357f-5c5c-4144-8d02-cddaec30519e"/>
 									<textElement textAlignment="Right">
 										<font size="9"/>
 									</textElement>
-									<textFieldExpression><![CDATA[$V{DIF_VALOR}]]></textFieldExpression>
+									<textFieldExpression><![CDATA[$V{DIF_AUDIT}]]></textFieldExpression>
 								</textField>
 							</jr:detailCell>
 						</jr:column>
+						<jr:column width="20" uuid="c2f9a6c1-7e4a-4dd6-9a5d-2f4b8b8e1c31">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Separador"/>
+							<jr:tableHeader height="14" rowSpan="1"/>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1"/>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1"/>
+							<jr:detailCell height="12"/>
+						</jr:column>
 						<jr:column width="51" uuid="19da820d-1a92-4295-a8d8-3d505d0a7f87">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column10"/>
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column11"/>
 							<jr:tableHeader height="14" rowSpan="1">
 								<textField evaluationTime="Report" pattern="#,##0.00">
 									<reportElement x="0" y="0" width="51" height="14" uuid="c7ecaf7e-8e05-48fb-bc35-e931da12bd63"/>
 									<textElement textAlignment="Right">
-										<font size="7"/>
+										<font fontName="SansSerif" size="7" isBold="true"/>
 									</textElement>
 									<textFieldExpression><![CDATA[$V{DIF_VALOR_DPL_1}]]></textFieldExpression>
 								</textField>
@@ -2847,13 +4242,13 @@ CTR_SEQ]]>
 							<jr:groupFooter groupName="NFDATA">
 								<jr:cell height="14" rowSpan="1">
 									<textField pattern="#,##0.00">
-										<reportElement mode="Opaque" x="0" y="0" width="51" height="14" backcolor="#F1F2F2" uuid="dfdcb03a-3d51-462e-be61-ed5aa43d049f"/>
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="51" height="14" backcolor="#F1F2F2" uuid="dfdcb03a-3d51-462e-be61-ed5aa43d049f"/>
 										<box>
 											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
 											<bottomPen lineWidth="1.0"/>
 										</box>
 										<textElement textAlignment="Right">
-											<font size="7" isBold="true"/>
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
 										</textElement>
 										<textFieldExpression><![CDATA[$V{DIF_VALOR_DPL_G}]]></textFieldExpression>
 									</textField>
@@ -2878,194 +4273,112 @@ CTR_SEQ]]>
 								</textField>
 							</jr:detailCell>
 						</jr:column>
+						<jr:column width="50" uuid="6cc5b507-25d2-4b52-ab9b-67195afe4758">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column12"/>
+							<jr:tableHeader height="14" rowSpan="1">
+								<textField evaluationTime="Report" pattern="#,##0.00">
+									<reportElement x="0" y="0" width="50" height="14" uuid="df8c623d-4491-4ef8-b38a-50ee92dc817e"/>
+									<textElement textAlignment="Right" verticalAlignment="Middle">
+										<font fontName="SansSerif" size="7" isBold="true"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$V{VLR_BX}]]></textFieldExpression>
+								</textField>
+							</jr:tableHeader>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1">
+									<textField pattern="#,##0.00">
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="50" height="14" backcolor="#F1F2F2" uuid="66699f9c-7e25-47e3-82e0-b590567a7959"/>
+										<box>
+											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
+											<bottomPen lineWidth="1.0"/>
+										</box>
+										<textElement textAlignment="Right">
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
+										</textElement>
+										<textFieldExpression><![CDATA[$V{VLR_BX_G}]]></textFieldExpression>
+									</textField>
+								</jr:cell>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1">
+								<staticText>
+									<reportElement x="0" y="0" width="50" height="12" uuid="9a9b23cd-c7d5-42c3-af68-0be68ff17b52"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<text><![CDATA[Vlr Baixado]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="12">
+								<textField pattern="#,##0.00">
+									<reportElement x="0" y="0" width="50" height="12" uuid="18c71770-119a-482f-b7a2-3a6cae78e863"/>
+									<textElement textAlignment="Right" verticalAlignment="Middle">
+										<font size="9"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$F{VLRBAIXA}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
+						<jr:column width="50" uuid="a5de4067-92c1-4e9d-907c-200e02de4e52">
+							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column13"/>
+							<jr:tableHeader height="14" rowSpan="1">
+								<textField evaluationTime="Report" pattern="#,##0.00">
+									<reportElement x="0" y="0" width="50" height="14" uuid="ba497a03-bdf4-40b7-949d-193a4a7e2ee1"/>
+									<textElement textAlignment="Right">
+										<font fontName="SansSerif" size="7" isBold="true"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$V{SALDO_DPL_TOPO}]]></textFieldExpression>
+								</textField>
+							</jr:tableHeader>
+							<jr:groupFooter groupName="NFDATA">
+								<jr:cell height="14" rowSpan="1">
+									<textField pattern="#,##0.00">
+										<reportElement style="NFDATA_TOTAL" mode="Opaque" x="0" y="0" width="50" height="14" backcolor="#F1F2F2" uuid="3a5516ad-2e38-4fcf-9e0e-6597bfa2463f"/>
+										<box>
+											<topPen lineWidth="0.75" lineColor="#BFBFBF"/>
+											<bottomPen lineWidth="1.0"/>
+										</box>
+										<textElement textAlignment="Right">
+											<font fontName="DejaVu Sans" size="8" isBold="true"/>
+										</textElement>
+										<textFieldExpression><![CDATA[$V{SALDO_DPL_G}]]></textFieldExpression>
+									</textField>
+								</jr:cell>
+							</jr:groupFooter>
+							<jr:columnHeader height="12" rowSpan="1">
+								<staticText>
+									<reportElement x="0" y="0" width="50" height="12" uuid="fa3cd1ee-ad47-4b93-95ff-85d39187ac94"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<text><![CDATA[Saldo]]></text>
+								</staticText>
+							</jr:columnHeader>
+							<jr:detailCell height="12">
+								<textField pattern="#,##0.00">
+									<reportElement x="0" y="0" width="50" height="12" uuid="1f1b88da-4e0a-4e6c-b5ca-9e79b860aed2"/>
+									<textElement textAlignment="Right">
+										<font size="9"/>
+									</textElement>
+									<textFieldExpression><![CDATA[$V{SALDO_DPL}]]></textFieldExpression>
+								</textField>
+							</jr:detailCell>
+						</jr:column>
 					</jr:table>
 				</componentElement>
 				<staticText>
-					<reportElement x="0" y="69" width="100" height="15" uuid="8bd3717e-8229-4517-af87-b41ea8ac0926"/>
+					<reportElement x="0" y="119" width="100" height="15" uuid="8bd3717e-8229-4517-af87-b41ea8ac0926"/>
 					<textElement>
 						<font isBold="true"/>
 					</textElement>
 					<text><![CDATA[Notas / Contrato]]></text>
 				</staticText>
 				<staticText>
-					<reportElement x="586" y="69" width="100" height="15" uuid="11c68318-061b-4f68-9dc3-dec853565e99"/>
+					<reportElement x="674" y="119" width="100" height="15" uuid="11c68318-061b-4f68-9dc3-dec853565e99"/>
 					<textElement>
 						<font isBold="true"/>
 					</textElement>
 					<text><![CDATA[Financeiro]]></text>
 				</staticText>
-				<componentElement>
-					<reportElement x="586" y="84" width="217" height="38" uuid="e2aa01ae-659a-43ad-a744-042f2a99f6f5">
-						<property name="com.jaspersoft.studio.layout" value="com.jaspersoft.studio.editor.layout.VerticalRowLayout"/>
-						<property name="com.jaspersoft.studio.table.style.table_header" value="Table_TH"/>
-						<property name="com.jaspersoft.studio.table.style.column_header" value="Table_CH"/>
-						<property name="com.jaspersoft.studio.table.style.detail" value="Table_TD"/>
-					</reportElement>
-					<jr:table xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd">
-						<datasetRun subDataset="FINANCEIRO" uuid="f8e63c87-a375-49f5-b7d3-b241d744edd6">
-							<datasetParameter name="ESTAB">
-								<datasetParameterExpression><![CDATA[$F{ESTAB}]]></datasetParameterExpression>
-							</datasetParameter>
-							<datasetParameter name="CONTRATO">
-								<datasetParameterExpression><![CDATA[$F{CTR_SEQ}]]></datasetParameterExpression>
-							</datasetParameter>
-							<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
-						</datasetRun>
-						<jr:column width="40" uuid="da099c68-afd6-4cef-843a-35767d055acd">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column1"/>
-							<jr:tableFooter height="14" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-							</jr:tableFooter>
-							<jr:columnHeader height="12" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<staticText>
-									<reportElement x="0" y="0" width="40" height="12" uuid="1789d365-e4e8-47fa-9221-ffe3c4aeb9b6"/>
-									<textElement>
-										<font size="7"/>
-									</textElement>
-									<text><![CDATA[Dupl.:]]></text>
-								</staticText>
-							</jr:columnHeader>
-							<jr:detailCell height="12">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<textField textAdjust="ScaleFont">
-									<reportElement x="0" y="0" width="40" height="12" uuid="192d1f9e-320f-4eaa-8804-fa2d756b3923"/>
-									<textElement>
-										<font size="7"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$F{DUPREC}]]></textFieldExpression>
-								</textField>
-							</jr:detailCell>
-						</jr:column>
-						<jr:column width="40" uuid="845126fc-86a9-4779-952a-a9a505b15cd8">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column2"/>
-							<jr:tableFooter height="14" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-							</jr:tableFooter>
-							<jr:columnHeader height="12" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<staticText>
-									<reportElement x="0" y="0" width="40" height="12" uuid="217d877e-390d-40f7-8dd2-87aa1b995181"/>
-									<textElement>
-										<font size="7"/>
-									</textElement>
-									<text><![CDATA[Dt. Vencto]]></text>
-								</staticText>
-							</jr:columnHeader>
-							<jr:detailCell height="12">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<textField textAdjust="ScaleFont" pattern="dd/MM/yyyy">
-									<reportElement x="0" y="0" width="40" height="12" uuid="b7ae6601-88cb-4b2e-a82f-eda7cc9c6ae5"/>
-									<textElement>
-										<font size="7"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$F{DTVENCTO}]]></textFieldExpression>
-								</textField>
-							</jr:detailCell>
-						</jr:column>
-						<jr:column width="45" uuid="e52c595c-11f2-419b-8b90-163ed8d754bd">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column3"/>
-							<jr:tableFooter height="14" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-							</jr:tableFooter>
-							<jr:columnHeader height="12" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<staticText>
-									<reportElement x="0" y="0" width="45" height="12" uuid="72835355-4d37-45a0-8c0f-03e74b331472"/>
-									<textElement textAlignment="Right">
-										<font size="7"/>
-									</textElement>
-									<text><![CDATA[Vlr. Dup.]]></text>
-								</staticText>
-							</jr:columnHeader>
-							<jr:detailCell height="12">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<textField textAdjust="ScaleFont" pattern="#,##0.00">
-									<reportElement x="0" y="0" width="45" height="12" uuid="9c247afb-1214-4064-8f55-2b7956d4f610"/>
-									<textElement textAlignment="Right">
-										<font size="7"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$F{VALOR}]]></textFieldExpression>
-								</textField>
-							</jr:detailCell>
-						</jr:column>
-						<jr:column width="45" uuid="9ab8c642-b45c-4633-ad6c-78b14298b1f7">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column4"/>
-							<jr:tableHeader height="14" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<textField textAdjust="ScaleFont" evaluationTime="Report" pattern="#,##0.00">
-									<reportElement x="0" y="0" width="45" height="14" uuid="86606c18-310f-47a0-8804-a2138f0513ff"/>
-									<textElement textAlignment="Right">
-										<font size="7" isBold="true"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$V{RECEBIDO1}]]></textFieldExpression>
-								</textField>
-							</jr:tableHeader>
-							<jr:columnHeader height="12" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<staticText>
-									<reportElement x="0" y="0" width="45" height="12" uuid="9df3ffbc-792c-4c28-8a09-de9affb32968"/>
-									<textElement textAlignment="Right">
-										<font size="7"/>
-									</textElement>
-									<text><![CDATA[Vlr. Baixado]]></text>
-								</staticText>
-							</jr:columnHeader>
-							<jr:detailCell height="12">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<textField textAdjust="ScaleFont" pattern="#,##0.00">
-									<reportElement x="0" y="0" width="45" height="12" uuid="55836b1d-c541-4338-a6e0-541482a587e4"/>
-									<textElement textAlignment="Right">
-										<font size="7"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$F{RECEBIDO}]]></textFieldExpression>
-								</textField>
-							</jr:detailCell>
-						</jr:column>
-						<jr:column width="45" uuid="02ed9700-7415-4696-8bce-07dd7632dbaa">
-							<property name="com.jaspersoft.studio.components.table.model.column.name" value="Column5"/>
-							<jr:tableHeader height="14" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<textField textAdjust="ScaleFont" evaluationTime="Report" pattern="#,##0.00">
-									<reportElement x="0" y="0" width="45" height="14" uuid="3a0a332b-1b19-4151-bc0f-7ffd57807571"/>
-									<textElement textAlignment="Right">
-										<font size="7" isBold="true"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$V{SALDO1}]]></textFieldExpression>
-								</textField>
-							</jr:tableHeader>
-							<jr:columnHeader height="12" rowSpan="1">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<staticText>
-									<reportElement x="0" y="0" width="45" height="12" uuid="d0cc444c-13d5-4665-9728-c7294f25e3b5"/>
-									<textElement textAlignment="Right">
-										<font size="7"/>
-									</textElement>
-									<text><![CDATA[Vlr. Saldo]]></text>
-								</staticText>
-							</jr:columnHeader>
-							<jr:detailCell height="12">
-								<property name="com.jaspersoft.studio.unit.height" value="px"/>
-								<property name="com.jaspersoft.studio.unit.width" value="px"/>
-								<textField textAdjust="ScaleFont" pattern="#,##0.00">
-									<reportElement x="0" y="0" width="45" height="12" uuid="ddbfcc24-7a3a-477c-92a0-360a876128f6"/>
-									<textElement textAlignment="Right">
-										<font size="7"/>
-									</textElement>
-									<textFieldExpression><![CDATA[$F{SALDO}]]></textFieldExpression>
-								</textField>
-							</jr:detailCell>
-						</jr:column>
-					</jr:table>
-				</componentElement>
 			</band>
 		</groupFooter>
 	</group>
